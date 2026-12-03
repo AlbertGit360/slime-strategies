@@ -1,0 +1,24 @@
+// Public Solana settings (safe for the browser). The app runs on devnet: no real money moves.
+export const SOLANA_CLUSTER = "devnet";
+export const SOLANA_RPC = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.devnet.solana.com";
+
+// Asset names start with these prefixes so the gallery can find them on-chain with one
+// getProgramAccounts query on the Metaplex Core program (name bytes start at offset 70
+// when the update authority is an address).
+export const STRATEGY_PREFIX = "SlimeStrat: ";
+export const RUN_PREFIX = "SlimeRun: ";
+export const NAME_OFFSET = 70;
+export const MAX_NAME = 24;
+
+export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=${SOLANA_CLUSTER}`;
+export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=${SOLANA_CLUSTER}`;
+
+/** Metadata URIs. The last path segment carries the data, so they work on any host. */
+export const strategyUri = (origin: string, code: string) => `${origin}/api/meta/s/${code}`;
+export const runUri = (origin: string, strategyAsset: string) => `${origin}/api/meta/r/${strategyAsset}`;
+
+export function parseUri(uri: string): { kind: "s"; code: string } | { kind: "r"; strategy: string } | null {
+  const m = uri.match(/\/api\/meta\/(s|r)\/([A-Za-z0-9_-]+)(?:[?#].*)?$/);
+  if (!m) return null;
+  return m[1] === "s" ? { kind: "s", code: m[2] } : { kind: "r", strategy: m[2] };
+}
