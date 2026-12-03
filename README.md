@@ -8,11 +8,11 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 
 
 Work in progress.
 
-## Role of the CoinGecko API
+## How CoinGecko API is used
 
 Live prices for paper trading and historical market data for backtests.
 
-## How it uses Solana
+## How Solana is used
 
 Each strategy is a Metaplex Core NFT on Solana devnet; users mint and run strategies from a Solana wallet.
 
