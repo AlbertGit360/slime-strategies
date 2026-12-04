@@ -97,7 +97,10 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
             value={custom}
             onChange={(e) => (setCustom(e.target.value), setSim(null))}
           />
-          <div className="text-xs opacity-60">Trending Solana pools right now, from CoinGecko onchain data.</div>
+          <div className="flex justify-between text-xs opacity-60">
+            <span>Trending Solana pools right now.</span>
+            <CoinGeckoAttribution />
+          </div>
         </div>
 
         <div className="card space-y-2">

@@ -33,7 +33,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "dip",
     title: "Dip Slime",
-    emoji: "🪝",
+    emoji: "📉",
     summary: "In an uptrend (price above its EMA), buys oversold dips by RSI and sells when RSI recovers.",
     params: [
       { key: "emaLen", label: "Trend EMA length", min: 5, max: 300, step: 1, def: 50 },

@@ -4,19 +4,29 @@ Trading-bot strategies published as Solana NFTs: build a strategy, backtest it o
 
 Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 2026). Track: **Trading**.
 
+**Built during the hackathon.** All code in this repository was written in the hackathon build window, starting 3 December 2026; the commit history shows it.
+
 > Simulation only: no real orders, no real funds. NFTs are minted on Solana **devnet**.
 
 ## What it does
 
 1. **Create** (`/create`): pick one of the trending Solana pools (or paste any pool address), choose a slime template and tune its rules:
    - 🚀 **Breakout**: buy a close above the N-bar high, exit on a trailing stop or take profit.
-   - 🪝 **Dip**: in an uptrend (price above EMA), buy RSI dips, sell when RSI recovers or on a stop.
+   - 📉 **Dip**: in an uptrend (price above EMA), buy RSI dips, sell when RSI recovers or on a stop.
    - 🕸️ **Grid**: buy levels below the start price, sell each filled level one step higher.
    - 🧺 **DCA**: buy a slice every N bars, sell all at a profit target.
 2. **Backtest**: up to 1000 candles (15m / 1h / 4h / 1d) of the pool from CoinGecko, with fees and slippage. Shows trades on the chart, the equity curve, return vs buy & hold, max drawdown, win rate.
 3. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet. The rules are encoded in the NFT's metadata URI, so they are on-chain and anyone can re-run the backtest.
 4. **Gallery** (`/`): every published strategy, found on-chain, ranked by its backtest.
 5. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
+
+## Screenshots
+
+![gallery](docs/screenshots/1-gallery.png)
+
+![backtest](docs/screenshots/2-backtest.png)
+
+![strategy nft](docs/screenshots/3-strategy-nft.png)
 
 ## How CoinGecko API is used
 
@@ -29,7 +39,7 @@ All calls go through the server (`src/lib/coingecko.ts`), the key never reaches 
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` | candles for backtests and for paper-trading runs |
 
 CoinGecko data is the core of the product: every backtest, every gallery ranking and every run's PnL is computed from it.
-Every screen that shows it says "Data by CoinGecko API".
+Every view that shows it carries a "Powered by Coingecko API" attribution right next to the data, following the [Coingecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
 
 ## How Solana is used
 
@@ -63,4 +73,4 @@ Engine smoke test on live data: `npx tsx scripts/smoke-backtest.mts`.
 
 Spot, long only, $1,000 of paper capital. Market decisions are taken on a candle's close and filled at the next candle's open (no look-ahead). Grid orders are limit orders filled at their level. Every fill pays the strategy's fee + slippage.
 
-Data by [CoinGecko API](https://www.coingecko.com/en/api).
+Powered by [Coingecko API](https://www.coingecko.com/en/api/).
