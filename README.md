@@ -39,7 +39,7 @@ All calls go through the server (`src/lib/coingecko.ts`), the key never reaches 
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` | candles for backtests and for paper-trading runs |
 
 CoinGecko data is the core of the product: every backtest, every gallery ranking and every run's PnL is computed from it.
-Every view that shows it carries a "Powered by Coingecko API" attribution right next to the data, following the [Coingecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
+Every view that shows it carries a "Data by CoinGecko API" attribution right next to the data, as the hackathon rules require, linked per the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
 
 ## How Solana is used
 
@@ -73,4 +73,4 @@ Engine smoke test on live data: `npx tsx scripts/smoke-backtest.mts`.
 
 Spot, long only, $1,000 of paper capital. Market decisions are taken on a candle's close and filled at the next candle's open (no look-ahead). Grid orders are limit orders filled at their level. Every fill pays the strategy's fee + slippage.
 
-Powered by [Coingecko API](https://www.coingecko.com/en/api/).
+Data by [CoinGecko API](https://www.coingecko.com/en/api/).
