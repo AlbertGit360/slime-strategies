@@ -58,7 +58,9 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
   const p = s.params;
   const b: Book = { cash: START_CAPITAL, qty: 0, cost: 0, trades: [], wins: 0, closed: 0 };
   const closes = candles.map((c) => c[4]);
-  const start = Math.max(1, candles.findIndex((c) => c[0] >= fromTs));
+  // A run that started after the last candle has nothing to trade yet (findIndex gives -1).
+  const firstIdx = candles.findIndex((c) => c[0] >= fromTs);
+  const start = firstIdx === -1 ? candles.length : Math.max(1, firstIdx);
   const equity: { t: number; v: number }[] = [];
   let exposed = 0;
 
