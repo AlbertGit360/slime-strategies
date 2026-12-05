@@ -10,7 +10,8 @@ import { TIMEFRAMES, type BacktestResult, type Candle, type Strategy, type Templ
 import { friendly, mintStrategy } from "@/lib/solana/mint";
 import { TradeList } from "@/components/TradeList";
 import { PriceChart } from "@/components/PriceChart";
-import { fmtPrice, fmtUsd, Stats } from "@/components/Stats";
+import { fmtPrice, fmtUsd } from "@/components/Stats";
+import { StatCard } from "@/components/StatCard";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 interface Sim {
@@ -29,6 +30,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
   const [feePct, setFeePct] = useState(0.5);
   const [params, setParams] = useState<Record<string, number>>(defaultParams("breakout"));
   const [name, setName] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
   const [sim, setSim] = useState<Sim | null>(null);
   const [simCode, setSimCode] = useState("");
   const [busy, setBusy] = useState<"" | "test" | "mint">("");
@@ -71,7 +73,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
     setBusy("mint");
     setError("");
     try {
-      const m = await mintStrategy(wallet, name, code);
+      const m = await mintStrategy(wallet, name, code, isPrivate);
       router.push(`/s/${m.asset}?tx=${m.signature}`);
     } catch (e) {
       setError(friendly(e));
@@ -163,12 +165,32 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
         <div className="card space-y-2">
           <div className="text-sm font-semibold">4. Publish as NFT</div>
           <input className="input" maxLength={24} placeholder="Name your slime" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                [false, "🌐 Public", "Rules on-chain, anyone can copy them."],
+                [true, "🔒 Private", "Only a hash of the rules on-chain. You can reveal them."],
+              ] as const
+            ).map(([v, title, hint]) => (
+              <button
+                key={title}
+                type="button"
+                onClick={() => setIsPrivate(v)}
+                className={`rounded-lg border p-2 text-left ${isPrivate === v ? "border-violet-400 bg-violet-500/10" : "border-white/10"}`}
+              >
+                <div className="text-sm">{title}</div>
+                <div className="text-[11px] opacity-60">{hint}</div>
+              </button>
+            ))}
+          </div>
           <button className="btn w-full" onClick={publish} disabled={busy !== "" || !sim || simCode !== code}>
             {busy === "mint" ? "Confirm in your wallet…" : "Mint strategy NFT (devnet)"}
           </button>
           <p className="text-xs opacity-60">
             {sim && simCode === code
-              ? "Mints a Metaplex Core NFT on Solana devnet. The rules are stored in its metadata URI."
+              ? isPrivate
+                ? "Mints a Metaplex Core NFT on Solana devnet with a sha256 commitment to the rules. The rules are sealed; the backtest and every run stay public, so the track record is verifiable without giving the strategy away."
+                : "Mints a Metaplex Core NFT on Solana devnet. The rules are stored in its metadata URI."
               : "Run a backtest of the current rules first."}
           </p>
         </div>
@@ -187,7 +209,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
                 {new Date(sim.result.from * 1000).toLocaleDateString()} – {new Date(sim.result.to * 1000).toLocaleDateString()} · {sim.result.bars} bars
               </div>
             </div>
-            <Stats r={sim.result} />
+            <StatCard r={sim.result} label="Backtest on CoinGecko candles" />
             <div className="card">
               <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} />
               <div className="mt-2 flex justify-between text-xs opacity-60">

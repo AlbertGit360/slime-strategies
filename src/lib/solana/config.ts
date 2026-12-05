@@ -15,9 +15,18 @@ export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig
 
 /** Metadata URIs. The last path segment carries the data, so they work on any host. */
 export const strategyUri = (origin: string, code: string) => `${origin}/api/meta/s/${code}`;
+/** Private strategy: a public commitment to the rules plus the rules sealed with the server key. */
+export const privateStrategyUri = (origin: string, commit: string, sealed: string) => `${origin}/api/meta/p/${commit}.${sealed}`;
 export const runUri = (origin: string, strategyAsset: string) => `${origin}/api/meta/r/${strategyAsset}`;
 
-export function parseUri(uri: string): { kind: "s"; code: string } | { kind: "r"; strategy: string } | null {
+export type ParsedUri =
+  | { kind: "s"; code: string }
+  | { kind: "p"; commit: string; sealed: string }
+  | { kind: "r"; strategy: string };
+
+export function parseUri(uri: string): ParsedUri | null {
+  const p = uri.match(/\/api\/meta\/p\/([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]+)(?:[?#].*)?$/);
+  if (p) return { kind: "p", commit: p[1], sealed: p[2] };
   const m = uri.match(/\/api\/meta\/(s|r)\/([A-Za-z0-9_-]+)(?:[?#].*)?$/);
   if (!m) return null;
   return m[1] === "s" ? { kind: "s", code: m[2] } : { kind: "r", strategy: m[2] };

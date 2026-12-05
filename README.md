@@ -16,9 +16,26 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 
    - 🕸️ **Grid**: buy levels below the start price, sell each filled level one step higher.
    - 🧺 **DCA**: buy a slice every N bars, sell all at a profit target.
 2. **Backtest**: up to 1000 candles (15m / 1h / 4h / 1d) of the pool from CoinGecko, with fees and slippage. Shows trades on the chart, the equity curve, return vs buy & hold, max drawdown, win rate.
-3. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet. The rules are encoded in the NFT's metadata URI, so they are on-chain and anyone can re-run the backtest.
-4. **Gallery** (`/`): every published strategy, found on-chain, ranked by its backtest.
+3. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet, **public** or **private**:
+   - 🌐 **Public**: the rules are encoded in the NFT's metadata URI, so they are on-chain and anyone can re-run the backtest.
+   - 🔒 **Private**: a *verifiable track record without giving the strategy away*. Only a sha256 commitment to the rules (plus the rules sealed with a server key) goes on-chain. The server still backtests and runs the strategy, so its results are public; only the current holder of the NFT can reveal the rules, by signing a message with their wallet. The browser then recomputes `sha256(salt ‖ rules)` and checks it against the commitment minted on-chain, which proves the track record was built with exactly these rules.
+4. **Leaderboard** (`/`): every published strategy, found on-chain, as a game-style stat card and ranked by its slime score.
 5. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
+
+## Stat cards and slime tiers
+
+Every backtest and every run is shown as a stat card: **win rate** in the centre (with wins / losses), then PnL, APR, max drawdown (as HP), closed trades, edge over buy & hold and time in market.
+
+- **APR** is simple, not compounded: `PnL % × 365 / days` of the tested period.
+- **Slime score** = `0.35·win rate + 0.4·PnL + 0.25·(PnL − buy & hold) − 0.5·max drawdown` (PnL terms clamped to keep one lucky pump from dominating).
+- **Tier**: 👑 King Slime (S, score ≥ 40), 🥇 Gold (A, ≥ 28), 🥈 Silver (B, ≥ 18), 🥉 Bronze (C, ≥ 8), 💧 Puddle (D). A strategy with fewer than 3 closed trades stays an 🥚 Egg: not a track record yet. Level = score + 30, 1 to 99.
+
+## What's new since Dec 1
+
+Everything in this repository was written in the hackathon window (see the commit history). Highlights by date:
+
+- **Dec 3–4**: strategy engine (4 templates), CoinGecko onchain OHLCV backtests, Metaplex Core strategy and run NFTs on devnet, on-chain gallery, paper-trading runs from the mint block time.
+- **Dec 5**: private strategies (commit + sealed rules + holder-only reveal with wallet signature), game-style stat cards (win rate, PnL, APR, drawdown, trades), slime tiers and the leaderboard.
 
 ## Screenshots
 
@@ -44,7 +61,8 @@ Every view that shows it carries a "Data by CoinGecko API" attribution right nex
 ## How Solana is used
 
 - Strategies and runs are **Metaplex Core** NFTs on Solana devnet, minted from the user's wallet (Phantom, Solflare, any Wallet Standard wallet).
-- A strategy's rules live in its metadata URI (`/api/meta/s/<encoded rules>`); a run points to its strategy (`/api/meta/r/<strategy>`).
+- A public strategy's rules live in its metadata URI (`/api/meta/s/<encoded rules>`); a private one's URI carries the commitment and the sealed rules (`/api/meta/p/<sha256 commitment>.<sealed>`); a run points to its strategy (`/api/meta/r/<strategy>`).
+- Revealing a private strategy needs an ed25519 signature from the wallet that currently owns the NFT (`signMessage`, no transaction); the server checks it against the owner read from the chain.
 - The gallery reads all strategies and runs directly from the chain with `getProgramAccounts` on the Core program (filtered by name prefix). No database.
 - A run's start time is the block time of its mint transaction, read from the chain.
 - The trading pools themselves are Solana DEX pools (Raydium, Orca, Meteora, PumpSwap and others).
@@ -61,6 +79,7 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `COINGECKO_API_KEY` | CoinGecko API key (server only) |
 | `COINGECKO_API_PLAN` | `demo` or `pro` |
+| `STRATEGY_SECRET` | server key that seals private strategies (any long random string). Keep it stable: changing it makes existing private strategies unreadable. If unset, a key is derived from `COINGECKO_API_KEY` |
 | `NEXT_PUBLIC_SOLANA_RPC` | optional, defaults to `https://api.devnet.solana.com` |
 
 To mint, switch your wallet to **devnet** and get free devnet SOL at https://faucet.solana.com.

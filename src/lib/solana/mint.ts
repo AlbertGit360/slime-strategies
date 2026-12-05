@@ -6,7 +6,7 @@ import { walletAdapterIdentity } from "@metaplex-foundation/umi-signer-wallet-ad
 import { create, mplCore } from "@metaplex-foundation/mpl-core";
 import { base58 } from "@metaplex-foundation/umi/serializers";
 import type { WalletContextState } from "@solana/wallet-adapter-react";
-import { MAX_NAME, RUN_PREFIX, runUri, SOLANA_RPC, STRATEGY_PREFIX, strategyUri } from "./config";
+import { MAX_NAME, RUN_PREFIX, runUri, SOLANA_RPC, STRATEGY_PREFIX, strategyUri, privateStrategyUri } from "./config";
 
 export interface Minted {
   asset: string;
@@ -24,9 +24,20 @@ async function mintCore(wallet: WalletContextState, name: string, uri: string): 
 
 export const cleanName = (s: string) => s.replace(/[^\p{L}\p{N} _.\-!?#]/gu, "").trim().slice(0, MAX_NAME);
 
-/** Publish a strategy: a Metaplex Core NFT whose metadata URI carries the encoded rules. */
-export function mintStrategy(wallet: WalletContextState, name: string, code: string) {
-  return mintCore(wallet, STRATEGY_PREFIX + cleanName(name), strategyUri(window.location.origin, code));
+/**
+ * Publish a strategy: a Metaplex Core NFT. Public: the metadata URI carries the encoded rules.
+ * Private: the server seals the rules first and the URI carries only a commitment + the sealed blob.
+ */
+export async function mintStrategy(wallet: WalletContextState, name: string, code: string, isPrivate = false) {
+  const origin = window.location.origin;
+  let uri = strategyUri(origin, code);
+  if (isPrivate) {
+    const r = await fetch("/api/seal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error ?? "Could not seal the rules");
+    uri = privateStrategyUri(origin, j.commit, j.sealed);
+  }
+  return mintCore(wallet, STRATEGY_PREFIX + cleanName(name), uri);
 }
 
 /** Start a paper-trading run of a strategy: a Core NFT owned by the runner; its mint time is the start. */

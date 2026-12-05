@@ -4,6 +4,8 @@ import { listRuns, listStrategies } from "@/lib/solana/registry";
 import { simulate } from "@/lib/simulate";
 import { templateById } from "@/lib/strategy/templates";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { MiniStats } from "@/components/StatCard";
+import { scoreOf } from "@/lib/strategy/score";
 
 export default function Home() {
   return (
@@ -26,7 +28,7 @@ export default function Home() {
       </section>
       <section id="gallery" className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-2xl font-semibold">Published strategies</h2>
+          <h2 className="text-2xl font-semibold">Leaderboard</h2>
           <CoinGeckoAttribution />
         </div>
         <Suspense fallback={<p className="opacity-60">Reading strategies from Solana devnet…</p>}>
@@ -60,7 +62,9 @@ async function Gallery() {
       }
     }),
   );
-  rows.sort((a, b) => (b.sim?.result.returnPct ?? -1e9) - (a.sim?.result.returnPct ?? -1e9));
+  // Leaderboard: by slime score (win rate, PnL, edge over holding, drawdown); eggs and no-data last.
+  const pts = (x: (typeof rows)[number]) => (x.sim ? scoreOf(x.sim.result).points : -2e9);
+  rows.sort((a, b) => pts(b) - pts(a) || (b.sim?.result.returnPct ?? 0) - (a.sim?.result.returnPct ?? 0));
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(({ s, sim }) => {
@@ -72,25 +76,23 @@ async function Gallery() {
             <div className="flex items-center gap-2">
               <span className="text-2xl">{t.emoji}</span>
               <div className="min-w-0">
-                <div className="truncate font-semibold">{s.strategy.name || t.title}</div>
+                <div className="truncate font-semibold">
+                  {s.private && <span title="Private rules">🔒 </span>}
+                  {s.strategy.name || t.title}
+                </div>
                 <div className="truncate text-xs opacity-60">
                   {t.title} · {sim?.pool.name ?? s.strategy.pool.slice(0, 8) + "…"} · {s.strategy.tf}
                 </div>
               </div>
             </div>
             {r ? (
-              <div className="flex gap-4 font-mono text-sm">
-                <span className={r.returnPct >= 0 ? "text-emerald-400" : "text-rose-400"}>
-                  {r.returnPct >= 0 ? "+" : ""}
-                  {r.returnPct.toFixed(1)}%
-                </span>
-                <span className="opacity-60">hold {r.holdPct.toFixed(1)}%</span>
-                <span className="opacity-60">DD -{r.maxDrawdownPct.toFixed(0)}%</span>
-              </div>
+              <MiniStats r={r} />
             ) : (
               <div className="text-sm opacity-60">No CoinGecko data for this pool</div>
             )}
-            <div className="text-xs opacity-60">{nRuns} run{nRuns === 1 ? "" : "s"}</div>
+            <div className="text-xs opacity-60">
+              {nRuns} run{nRuns === 1 ? "" : "s"} · backtest {r ? `vs hold ${r.holdPct >= 0 ? "+" : ""}${r.holdPct.toFixed(1)}%` : ""}
+            </div>
           </Link>
         );
       })}

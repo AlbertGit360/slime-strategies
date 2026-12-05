@@ -6,7 +6,7 @@ import { explorerAddress, explorerTx } from "@/lib/solana/config";
 import { simulate } from "@/lib/simulate";
 import { templateById } from "@/lib/strategy/templates";
 import { PriceChart } from "@/components/PriceChart";
-import { Stats } from "@/components/Stats";
+import { StatCard } from "@/components/StatCard";
 import { TradeList } from "@/components/TradeList";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
@@ -53,6 +53,7 @@ async function Run({ params }: { params: PageProps<"/r/[address]">["params"] }) 
           </Link>
         </div>
         <div className="text-sm opacity-70">Owner {run.owner}</div>
+        {strat.private && <div className="text-sm opacity-70">🔒 Private strategy: the rules are sealed, the results are public.</div>}
       </div>
 
       {!sim ? (
@@ -63,7 +64,7 @@ async function Run({ params }: { params: PageProps<"/r/[address]">["params"] }) 
         </p>
       ) : (
         <>
-          <Stats r={sim.result} />
+          <StatCard r={sim.result} label="Live paper-trading run since the mint" />
           <div className="card">
             <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} startTime={start.time} />
             <div className="mt-2 flex justify-between text-xs opacity-60">

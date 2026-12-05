@@ -5,8 +5,9 @@ import { publicKey } from "@metaplex-foundation/umi";
 import { fetchAsset, getAssetV1GpaBuilder, Key, mplCore } from "@metaplex-foundation/mpl-core";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { decodeStrategy } from "../strategy/codec";
+import { unseal } from "../strategy/sealed";
 import type { Strategy } from "../strategy/types";
-import { NAME_OFFSET, parseUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
+import { NAME_OFFSET, parseUri, type ParsedUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
 
 const umi = () => createUmi(SOLANA_RPC).use(mplCore());
 
@@ -15,7 +16,11 @@ export interface StrategyAsset {
   owner: string;
   creator: string;
   strategy: Strategy;
+  /** Server only: never pass to the browser for a private strategy. */
   code: string;
+  /** Private: only a commitment to the rules is public, the rules are sealed. */
+  private: boolean;
+  commit: string | null;
 }
 
 export interface RunAsset {
@@ -28,17 +33,20 @@ export interface RunAsset {
 function toStrategy(a: { publicKey: string; owner: string; name: string; uri: string; updateAuthority: { address?: string } }): StrategyAsset | null {
   if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
   const u = parseUri(a.uri);
-  if (!u || u.kind !== "s") return null;
+  if (!u || u.kind === "r") return null;
   try {
+    const code = u.kind === "s" ? u.code : unseal(u.commit, u.sealed).code;
     return {
       address: a.publicKey,
       owner: a.owner,
       creator: a.updateAuthority.address ?? "",
-      strategy: decodeStrategy(u.code, a.name.slice(STRATEGY_PREFIX.length)),
-      code: u.code,
+      strategy: decodeStrategy(code, a.name.slice(STRATEGY_PREFIX.length)),
+      code,
+      private: u.kind === "p",
+      commit: u.kind === "p" ? u.commit : null,
     };
   } catch {
-    return null; // someone else's asset with our prefix but not our format
+    return null; // not our format, or sealed with another key
   }
 }
 
@@ -73,6 +81,18 @@ export async function listRuns(): Promise<RunAsset[]> {
 export async function getStrategy(address: string): Promise<StrategyAsset | null> {
   try {
     return toStrategy(await fetchAsset(umi(), publicKey(address)));
+  } catch {
+    return null;
+  }
+}
+
+/** Owner, name and parsed URI of a strategy NFT, read fresh from the chain (no cache). */
+export async function getStrategyRaw(address: string): Promise<{ owner: string; name: string; uri: ParsedUri } | null> {
+  try {
+    const a = await fetchAsset(umi(), publicKey(address));
+    const uri = parseUri(a.uri);
+    if (!a.name.startsWith(STRATEGY_PREFIX) || !uri) return null;
+    return { owner: a.owner, name: a.name.slice(STRATEGY_PREFIX.length), uri };
   } catch {
     return null;
   }
