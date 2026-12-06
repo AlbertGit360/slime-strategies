@@ -8,6 +8,9 @@ import { TF_SECONDS, type Strategy } from "../strategy/types";
 /** Marketplace fee on a listing (licence price), taken at mint as part of the mint fee. */
 export const LISTING_FEE_PCT = 2;
 export const MAX_PRICE_SOL = 1000;
+/** Resale (secondary market): royalty to the strategy's author and the marketplace fee, both % of the price. */
+export const ROYALTY_PCT = 5;
+export const RESALE_FEE_PCT = 2;
 /** Licences per strategy: 0 = unlimited. */
 export const MAX_SUPPLY = 10000;
 

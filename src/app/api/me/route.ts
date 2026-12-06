@@ -40,7 +40,7 @@ async function metrics(s: StrategyAsset, from = 0): Promise<{ market: string; m:
 let licenses: LicenseAsset[] = [];
 const soldOf = (s: StrategyAsset) => licenses.filter((l) => l.strategyAddress === s.address).length;
 
-const card = (s: StrategyAsset, license = false) => ({
+const card = (s: StrategyAsset, license: LicenseAsset | null = null) => ({
   address: s.address,
   name: s.strategy.name,
   template: s.strategy.template,
@@ -49,10 +49,11 @@ const card = (s: StrategyAsset, license = false) => ({
   creator: s.creator,
   owner: s.owner,
   priceSol: s.listing?.priceSol ?? null,
-  kind: s.listing?.kind ?? null,
   supply: s.listing?.supply ?? null,
   sold: soldOf(s),
-  license,
+  sale: s.sale?.priceSol ?? null,
+  /** Set on a Purchased row for a licence this wallet holds. */
+  license: license ? { address: license.address, name: license.name, sale: license.sale?.priceSol ?? null } : null,
 });
 
 export async function GET(req: Request) {
@@ -72,11 +73,11 @@ export async function GET(req: Request) {
 
   const created = strategies.filter((s) => s.creator === wallet).slice(0, MAX);
   // Purchased: licences this wallet holds, plus original strategy NFTs by other creators that it holds now.
-  const licensed = [...new Set(licenses.filter((l) => l.owner === wallet).map((l) => l.strategyAddress))]
-    .map((a) => byAddr.get(a))
-    .filter((s): s is StrategyAsset => !!s && s.creator !== wallet);
-  const originals = strategies.filter((s) => s.owner === wallet && s.creator !== wallet && !licensed.includes(s));
-  const owned = [...licensed.map((s) => ({ s, license: true })), ...originals.map((s) => ({ s, license: false }))].slice(0, MAX);
+  const licensed = licenses
+    .filter((l) => l.owner === wallet && byAddr.has(l.strategyAddress))
+    .map((l) => ({ s: byAddr.get(l.strategyAddress)!, license: l as LicenseAsset | null }));
+  const originals = strategies.filter((s) => s.owner === wallet && s.creator !== wallet).map((s) => ({ s, license: null }));
+  const owned = [...licensed, ...originals].slice(0, MAX);
   const myRuns = runs.filter((r) => r.owner === wallet).slice(0, MAX);
 
   const [createdOut, ownedOut, runsOut] = await Promise.all([

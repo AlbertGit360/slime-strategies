@@ -8,24 +8,29 @@ import { buyStrategy, friendly } from "@/lib/solana/mint";
 import { fmtSol } from "@/lib/market/config";
 
 /**
- * Buy from the marketplace in one transaction.
- * kind "license": mint a licence (the author keeps the strategy); kind "nft": buy the NFT itself.
+ * Buy on the marketplace in one transaction.
+ * kind "license": mint a new licence of a strategy (asset = the strategy, seller = its holder).
+ * kind "resale": buy an NFT its holder put on sale (asset = an original strategy or a licence).
  */
 export function BuyButton({
   asset,
+  strategy = asset,
   priceSol,
-  owner,
-  creator,
+  seller,
   kind,
+  what = "licence",
   licensees = [],
   soldOut = false,
   small = false,
 }: {
   asset: string;
+  /** Strategy page to open after the purchase. */
+  strategy?: string;
   priceSol: number;
-  owner: string;
-  creator: string;
-  kind: "license" | "nft";
+  seller: string;
+  kind: "license" | "resale";
+  /** Resale only: what is sold. */
+  what?: "licence" | "original";
   licensees?: string[];
   soldOut?: boolean;
   small?: boolean;
@@ -36,18 +41,22 @@ export function BuyButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const me = wallet.publicKey?.toBase58() ?? "";
-  const blocked =
-    kind === "license"
-      ? me === creator
-        ? "Your strategy"
-        : licensees.includes(me)
+  const holdsLicence = what === "licence" && licensees.includes(me);
+  const blocked = !me
+    ? ""
+    : kind === "license"
+      ? me === seller
+        ? "You hold this strategy"
+        : holdsLicence
           ? "You hold a licence"
           : soldOut
             ? "Sold out"
             : ""
-      : me === owner
+      : me === seller
         ? "Your listing"
-        : "";
+        : holdsLicence
+          ? "You hold a licence"
+          : "";
 
   async function go() {
     if (!wallet.connected) return modal.setVisible(true);
@@ -55,7 +64,7 @@ export function BuyButton({
     setError("");
     try {
       await buyStrategy(wallet, asset, kind);
-      router.push(`/s/${asset}?bought=1`);
+      router.push(`/s/${strategy}?bought=1`);
       router.refresh();
     } catch (e) {
       setError(friendly(e));
@@ -63,16 +72,19 @@ export function BuyButton({
     }
   }
 
+  const label = kind === "license" ? "Buy licence" : what === "original" ? "Buy original" : "Buy";
   return (
     <div className={small ? "" : "space-y-1"}>
       <button className={small ? "btn px-3 py-1 text-xs" : "btn w-full"} onClick={go} disabled={busy || !!blocked}>
-        {busy ? "Confirm in wallet…" : blocked || `${kind === "license" ? "Buy licence" : "Buy"} · ${fmtSol(priceSol)}`}
+        {busy ? "Confirm in wallet…" : blocked || `${label} · ${fmtSol(priceSol)}`}
       </button>
       {!small && !blocked && (
         <p className="text-xs text-zinc-500">
           {kind === "license"
-            ? "One transaction: you pay the author and a licence NFT is minted to you. Private rules unlock for you."
-            : "One transaction: you pay the holder, the NFT moves to you. Private rules unlock for you."}
+            ? "One transaction: you pay the holder of the strategy and a licence NFT is minted to you. Private rules unlock for you."
+            : what === "original"
+              ? "One transaction: you pay the holder and the original moves to you, with the right to sell licences and receive their payments."
+              : "One transaction: you pay the holder and the licence moves to you. Private rules unlock for you."}
         </p>
       )}
       {error && <p className="text-xs text-rose-400">{error}</p>}

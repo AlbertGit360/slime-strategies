@@ -8,6 +8,7 @@ import { TEMPLATES, templateById } from "@/lib/strategy/templates";
 import { PERIOD_LABEL } from "@/lib/strategy/types";
 import { fmtApr, signed, tone } from "@/components/StatCard";
 import { BuyButton } from "@/components/BuyButton";
+import { fmtSol } from "@/lib/market/config";
 
 type Sort = "score" | "apr" | "return" | "price";
 
@@ -28,7 +29,7 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
     const dd = n(maxDd);
     const out = rows.filter(
       (r) =>
-        (!forSale || r.priceSol !== null) &&
+        (!forSale || r.priceSol !== null || r.resaleFloor !== null || r.originalSale !== null) &&
         (!type || r.template === type) &&
         (!needle || r.token.toLowerCase().includes(needle) || r.name.toLowerCase().includes(needle)) &&
         (apr === null || (r.m?.aprPct ?? -Infinity) >= apr) &&
@@ -44,7 +45,7 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
     return out.sort((a, b) => key[sort](b) - key[sort](a));
   }, [rows, q, type, minApr, minWin, maxDd, forSale, sort]);
 
-  const listed = rows.filter((r) => r.priceSol !== null).length;
+  const listed = rows.filter((r) => r.priceSol !== null || r.resaleFloor !== null || r.originalSale !== null).length;
 
   return (
     <div className="space-y-3">
@@ -163,28 +164,38 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
                       </td>
                     )}
                     <td className="text-right">
-                      {r.priceSol !== null ? (
-                        <div className="inline-flex flex-col items-end gap-0.5">
-                          <BuyButton
-                            asset={r.address}
-                            priceSol={r.priceSol}
-                            owner={r.owner}
-                            creator={r.creator}
-                            kind={r.kind ?? "license"}
-                            licensees={r.licensees}
-                            soldOut={r.supply !== null && r.kind === "license" && r.sold >= r.supply}
-                            small
-                          />
-                          {r.kind === "license" && (
+                      <div className="inline-flex flex-col items-end gap-0.5">
+                        {r.priceSol !== null ? (
+                          <>
+                            <BuyButton
+                              asset={r.address}
+                              priceSol={r.priceSol}
+                              seller={r.owner}
+                              kind="license"
+                              licensees={r.licensees}
+                              soldOut={r.supply !== null && r.sold >= r.supply}
+                              small
+                            />
                             <span className="text-[11px] text-zinc-500">
                               {r.sold}
                               {r.supply !== null ? `/${r.supply}` : ""} sold
                             </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-zinc-500">not for sale</span>
-                      )}
+                          </>
+                        ) : (
+                          r.resaleFloor === null &&
+                          r.originalSale === null && <span className="text-xs text-zinc-500">not for sale</span>
+                        )}
+                        {r.resaleFloor !== null && (
+                          <Link href={`/s/${r.address}`} className="text-[11px] text-zinc-400 hover:underline">
+                            resale from {fmtSol(r.resaleFloor)}
+                          </Link>
+                        )}
+                        {r.originalSale !== null && (
+                          <Link href={`/s/${r.address}`} className="text-[11px] text-zinc-400 hover:underline">
+                            original {fmtSol(r.originalSale)}
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

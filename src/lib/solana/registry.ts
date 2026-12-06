@@ -24,11 +24,12 @@ export interface StrategyAsset {
   private: boolean;
   commit: string | null;
   /**
-   * For sale on the marketplace.
-   * - "license": the creator sells licences (copies) at priceSol, up to supply (null = unlimited); the original stays.
-   * - "nft": the NFT itself is for sale (marketplace key is its Transfer Delegate). Used by early listings.
+   * Licences on sale (primary market): the holder of the original sells licences at priceSol, up to
+   * supply (null = unlimited). The original stays with its holder, who receives the payments.
    */
-  listing: { kind: "license" | "nft"; priceSol: number; supply: number | null } | null;
+  listing: { kind: "license"; priceSol: number; supply: number | null } | null;
+  /** The original NFT itself is on resale (secondary market): the marketplace key is its Transfer Delegate. */
+  sale: { priceSol: number } | null;
 }
 
 export interface RunAsset {
@@ -48,18 +49,26 @@ type CoreAsset = {
   attributes?: { attributeList: { key: string; value: string }[] };
 };
 
+const attrOf = (a: CoreAsset, k: string) => a.attributes?.attributeList.find((x) => x.key === k)?.value;
+
 export function listingOf(a: CoreAsset): StrategyAsset["listing"] {
-  const attr = (k: string) => a.attributes?.attributeList.find((x) => x.key === k)?.value;
-  const price = Number(attr("price_sol"));
-  if (!Number.isFinite(price) || price <= 0) return null;
-  const supply = attr("supply");
-  if (supply !== undefined) {
-    const n = Number(supply);
-    return { kind: "license", priceSol: price, supply: Number.isFinite(n) && n > 0 ? Math.floor(n) : null };
-  }
+  const price = Number(attrOf(a, "price_sol"));
+  const supply = attrOf(a, "supply");
+  if (!Number.isFinite(price) || price <= 0 || supply === undefined) return null;
+  const n = Number(supply);
+  return { kind: "license", priceSol: price, supply: Number.isFinite(n) && n > 0 ? Math.floor(n) : null };
+}
+
+/**
+ * Resale price of a Core asset (an original strategy or a licence): the marketplace key is its Transfer
+ * Delegate and `resale_sol` is set. Early one-of-one listings used `price_sol` without `supply`.
+ */
+export function saleOf(a: CoreAsset): { priceSol: number } | null {
   const d = a.transferDelegate?.authority;
   if (d?.type !== "Address" || d.address?.toString() !== marketAuthority()) return null;
-  return { kind: "nft", priceSol: price, supply: 1 };
+  const legacy = attrOf(a, "supply") === undefined ? attrOf(a, "price_sol") : undefined;
+  const price = Number(attrOf(a, "resale_sol") ?? legacy);
+  return Number.isFinite(price) && price > 0 ? { priceSol: price } : null;
 }
 
 function toStrategy(a: CoreAsset): StrategyAsset | null {
@@ -77,6 +86,7 @@ function toStrategy(a: CoreAsset): StrategyAsset | null {
       private: u.kind === "p",
       commit: u.kind === "p" ? u.commit : null,
       listing: listingOf(a),
+      sale: saleOf(a),
     };
   } catch {
     return null; // not our format, or sealed with another key
@@ -186,6 +196,9 @@ export interface LicenseAsset {
   address: string;
   owner: string;
   strategyAddress: string;
+  name: string;
+  /** On resale by its holder. */
+  sale: { priceSol: number } | null;
 }
 
 /**
@@ -200,7 +213,15 @@ async function readLicenses(): Promise<LicenseAsset[]> {
     .filter((a) => a.updateAuthority.address?.toString() === market)
     .map((a) => {
       const u = parseUri(a.uri);
-      return u?.kind === "l" ? { address: a.publicKey.toString(), owner: a.owner.toString(), strategyAddress: u.strategy } : null;
+      return u?.kind === "l"
+        ? {
+            address: a.publicKey.toString(),
+            owner: a.owner.toString(),
+            strategyAddress: u.strategy,
+            name: a.name.slice(LICENSE_PREFIX.length),
+            sale: saleOf(a as unknown as CoreAsset),
+          }
+        : null;
     })
     .filter((x): x is LicenseAsset => x !== null);
 }
@@ -221,9 +242,13 @@ export async function holdsLicense(wallet: string, strategy: string): Promise<bo
   return (await readLicenses()).some((l) => l.owner === wallet && l.strategyAddress === strategy);
 }
 
-export async function getStrategyAttrs(
-  address: string,
-): Promise<{ creator: string; owner: string; name: string; listing: StrategyAsset["listing"] } | null> {
+export async function getStrategyAttrs(address: string): Promise<{
+  creator: string;
+  owner: string;
+  name: string;
+  listing: StrategyAsset["listing"];
+  sale: StrategyAsset["sale"];
+} | null> {
   try {
     const a = (await fetchAsset(umi(), publicKey(address))) as unknown as CoreAsset;
     if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
@@ -232,6 +257,7 @@ export async function getStrategyAttrs(
       owner: a.owner.toString(),
       name: a.name.slice(STRATEGY_PREFIX.length),
       listing: listingOf(a),
+      sale: saleOf(a),
     };
   } catch {
     return null;

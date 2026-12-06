@@ -4,7 +4,7 @@
 // The seller keypair is kept in scripts/.seller-keypair.json (git-ignored). It needs ~0.1 devnet SOL.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
-import { createSignerFromKeypair, generateSigner, keypairIdentity, sol } from "@metaplex-foundation/umi";
+import { createSignerFromKeypair, generateSigner, keypairIdentity, publicKey, sol } from "@metaplex-foundation/umi";
 import { create, mplCore } from "@metaplex-foundation/mpl-core";
 import { base58 } from "@metaplex-foundation/umi/serializers";
 import { encodeStrategy } from "../src/lib/strategy/codec";
@@ -93,6 +93,8 @@ const res = await create(umi, {
         { key: "price_sol", value: String(PRICE) },
         { key: "supply", value: String(SUPPLY) },
       ],
+      // The marketplace key manages the terms for whoever holds the original (see /api/market/terms).
+      authority: { type: "Address", address: publicKey(authority) },
     },
   ],
 })

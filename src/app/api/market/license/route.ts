@@ -1,15 +1,15 @@
-import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
-import { createNoopSigner, generateSigner, publicKey, signerPayer, transactionBuilder } from "@metaplex-foundation/umi";
-import { create, mplCore } from "@metaplex-foundation/mpl-core";
+import { generateSigner, publicKey, transactionBuilder } from "@metaplex-foundation/umi";
+import { create } from "@metaplex-foundation/mpl-core";
 import { PublicKey } from "@solana/web3.js";
-import { LICENSE_PREFIX, SOLANA_RPC, licenseUri } from "@/lib/solana/config";
+import { LICENSE_PREFIX, licenseUri } from "@/lib/solana/config";
 import { getStrategyAttrs, holdsLicense, licensesSoldNow } from "@/lib/solana/registry";
 import { marketAuthority, marketSigner } from "@/lib/market/authority";
 import { toLamports, transferSolIx } from "@/lib/market/sol";
+import { toResponse, umiFor } from "@/lib/market/sale";
 import { cleanName } from "@/lib/solana/names";
 
 // POST /api/market/license { strategy, buyer } -> { tx } a licence sale for the buyer to sign.
-// One atomic transaction: the buyer pays the licence price to the strategy's creator and a new
+// One atomic transaction: the buyer pays the licence price to the holder of the strategy and a new
 // licence NFT is minted to the buyer, with the marketplace key as its update authority. The server
 // signs as that authority (and as the new asset), after checking the price and the remaining supply.
 export async function POST(req: Request) {
@@ -25,20 +25,19 @@ export async function POST(req: Request) {
   if (!s) return Response.json({ error: "Strategy not found" }, { status: 404 });
   const l = s.listing;
   if (l?.kind !== "license") return Response.json({ error: "This strategy does not sell licences" }, { status: 409 });
-  if (buyer === s.creator) return Response.json({ error: "You are the author of this strategy" }, { status: 409 });
+  if (buyer === s.owner) return Response.json({ error: "You hold this strategy" }, { status: 409 });
   if (await holdsLicense(buyer, strategy))
     return Response.json({ error: "You already hold a licence of this strategy" }, { status: 409 });
   const sold = await licensesSoldNow(strategy);
   if (l.supply !== null && sold >= l.supply) return Response.json({ error: "Sold out" }, { status: 409 });
 
-  const buyerSigner = createNoopSigner(publicKey(buyer));
-  const umi = createUmi(SOLANA_RPC).use(mplCore()).use(signerPayer(buyerSigner));
+  const { umi, user: buyerSigner } = umiFor(buyer);
   const market = marketSigner(umi);
   const asset = generateSigner(umi);
   const name = `${LICENSE_PREFIX}${cleanName(s.name)} #${sold + 1}`.slice(0, 32);
   const builder = transactionBuilder()
     .add({
-      instruction: transferSolIx(buyerSigner, s.creator, toLamports(l.priceSol)),
+      instruction: transferSolIx(buyerSigner, s.owner, toLamports(l.priceSol)),
       signers: [buyerSigner],
       bytesCreatedOnChain: 0,
     })
@@ -52,14 +51,8 @@ export async function POST(req: Request) {
         authority: market,
         payer: buyerSigner,
       }),
-    )
-    .setFeePayer(buyerSigner);
-  const bh = await umi.rpc.getLatestBlockhash({ commitment: "confirmed" });
-  const tx = await builder.setBlockhash(bh).buildAndSign(umi);
-  return Response.json({
-    tx: Buffer.from(umi.transactions.serialize(tx)).toString("base64"),
-    blockhash: bh.blockhash,
-    lastValidBlockHeight: bh.lastValidBlockHeight,
+    );
+  return toResponse(umi, builder, buyerSigner, {
     license: asset.publicKey.toString(),
     priceSol: l.priceSol,
     number: sold + 1,

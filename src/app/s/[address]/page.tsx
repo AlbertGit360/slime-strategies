@@ -14,8 +14,9 @@ import { TradeList } from "@/components/TradeList";
 import { RunButton } from "@/components/RunButton";
 import { YouBadge } from "@/components/YouBadge";
 import { BuyButton } from "@/components/BuyButton";
-import { DelistButton } from "@/components/DelistButton";
-import { fmtSol } from "@/lib/market/config";
+import { SellControl } from "@/components/SellControl";
+import { LicenseTerms } from "@/components/LicenseTerms";
+import { fmtSol, RESALE_FEE_PCT, ROYALTY_PCT } from "@/lib/market/config";
 import { PERIOD_LABEL } from "@/lib/strategy/types";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
@@ -40,7 +41,9 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
     listRuns().catch(() => []),
     listLicenses().catch(() => []),
   ]);
-  const licensees = licenses.filter((l) => l.strategyAddress === address).map((l) => l.owner);
+  const ofThis = licenses.filter((l) => l.strategyAddress === address);
+  const licensees = ofThis.map((l) => l.owner);
+  const resale = ofThis.filter((l) => l.sale).sort((a, b) => a.sale!.priceSol - b.sale!.priceSol);
   const sold = licensees.length;
   const myRuns = runs.filter((r) => r.strategyAddress === address);
   const market = sim ? `${sim.pool.name} on ${sim.pool.dex}` : s.pool;
@@ -90,40 +93,90 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
           </div>
         </div>
         <div className="w-full max-w-xs space-y-3">
-          {asset.listing ? (
-            <div className="panel space-y-2">
-              <div className="flex items-baseline justify-between">
-                <span className="label">{asset.listing.kind === "license" ? "Licences" : "For sale"}</span>
-                <span className="font-mono text-lg">{fmtSol(asset.listing.priceSol)}</span>
-              </div>
-              {asset.listing.kind === "license" && (
-                <div className="text-xs text-zinc-400">
-                  {sold} sold{asset.listing.supply !== null ? ` of ${asset.listing.supply}` : " · unlimited supply"}
-                </div>
-              )}
+          <div className="panel space-y-2">
+            <div className="flex items-baseline justify-between">
+              <span className="label">Licences</span>
+              {asset.listing && <span className="font-mono text-lg">{fmtSol(asset.listing.priceSol)}</span>}
+            </div>
+            <div className="text-xs text-zinc-400">
+              {asset.listing
+                ? `${sold} sold${asset.listing.supply !== null ? ` of ${asset.listing.supply}` : " · unlimited supply"}`
+                : sold
+                  ? `${sold} issued · not on sale now`
+                  : "Not on sale"}
+            </div>
+            {asset.listing && (
               <BuyButton
                 asset={address}
                 priceSol={asset.listing.priceSol}
-                owner={asset.owner}
-                creator={asset.creator}
-                kind={asset.listing.kind}
+                seller={asset.owner}
+                kind="license"
                 licensees={licensees}
                 soldOut={asset.listing.supply !== null && sold >= asset.listing.supply}
               />
-              <div className="text-right">
-                <DelistButton
-                  asset={address}
-                  owner={asset.listing.kind === "license" ? asset.creator : asset.owner}
-                  kind={asset.listing.kind}
-                  supply={asset.listing.supply}
+            )}
+            <div className="text-right">
+              <LicenseTerms
+                asset={address}
+                owner={asset.owner}
+                priceSol={asset.listing?.priceSol ?? null}
+                supply={asset.listing?.supply ?? null}
+              />
+            </div>
+          </div>
+          <div className="panel space-y-3">
+            <div className="flex items-baseline justify-between">
+              <span className="label">Resale</span>
+              {resale.length > 0 && (
+                <span className="text-xs text-zinc-400">
+                  licence floor <span className="font-mono text-zinc-200">{fmtSol(resale[0].sale!.priceSol)}</span>
+                </span>
+              )}
+            </div>
+            {asset.sale && (
+              <BuyButton asset={address} priceSol={asset.sale.priceSol} seller={asset.owner} kind="resale" what="original" />
+            )}
+            {resale.slice(0, 5).map((l) => (
+              <div key={l.address} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate text-zinc-400">
+                  #{l.name.split("#").pop()} · {short(l.owner)}
+                </span>
+                <BuyButton
+                  asset={l.address}
+                  strategy={address}
+                  priceSol={l.sale!.priceSol}
+                  seller={l.owner}
+                  kind="resale"
+                  licensees={licensees}
+                  small
                 />
               </div>
+            ))}
+            {!asset.sale && !resale.length && <p className="text-xs text-zinc-500">Nothing on resale.</p>}
+            <div className="space-y-1 text-right">
+              <SellControl
+                asset={address}
+                owner={asset.owner}
+                salePriceSol={asset.sale?.priceSol ?? null}
+                what="original"
+                author={asset.creator}
+              />
+              {ofThis.map((l) => (
+                <SellControl
+                  key={l.address}
+                  asset={l.address}
+                  owner={l.owner}
+                  salePriceSol={l.sale?.priceSol ?? null}
+                  what="licence"
+                  author={asset.creator}
+                />
+              ))}
             </div>
-          ) : licensees.length ? (
-            <div className="panel text-xs text-zinc-400">
-              {sold} licence{sold === 1 ? "" : "s"} sold · not on sale now
-            </div>
-          ) : null}
+            <p className="text-[11px] text-zinc-500">
+              Holders resell here: {ROYALTY_PCT}% of each resale goes to the author, {RESALE_FEE_PCT}% to the marketplace. The
+              holder of the original sets the licence terms and receives licence payments.
+            </p>
+          </div>
           <RunButton strategy={address} name={s.name} />
         </div>
       </div>

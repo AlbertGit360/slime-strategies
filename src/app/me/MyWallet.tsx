@@ -9,7 +9,8 @@ import { templateById } from "@/lib/strategy/templates";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import type { TemplateId, Timeframe } from "@/lib/strategy/types";
 import { fmtSol } from "@/lib/market/config";
-import { DelistButton } from "@/components/DelistButton";
+import { SellControl } from "@/components/SellControl";
+import { LicenseTerms } from "@/components/LicenseTerms";
 
 interface Metrics {
   returnPct: number;
@@ -27,10 +28,11 @@ interface Card {
   creator: string;
   owner: string;
   priceSol: number | null;
-  kind: "license" | "nft" | null;
   supply: number | null;
   sold: number;
-  license: boolean;
+  /** Resale price of the original, if on sale. */
+  sale: number | null;
+  license: { address: string; name: string; sale: number | null } | null;
 }
 interface Data {
   wallet: string;
@@ -89,6 +91,7 @@ export function MyWallet() {
   const modal = useWalletModal();
   const addr = wallet.publicKey?.toBase58() ?? "";
   const [tab, setTab] = useState<Tab>("created");
+  const [nonce, setNonce] = useState(0);
   // Results are keyed by wallet, so switching wallets never shows the previous one's data.
   const [loaded, setLoaded] = useState<{
     wallet: string;
@@ -101,7 +104,7 @@ export function MyWallet() {
   useEffect(() => {
     if (!addr) return;
     let live = true;
-    fetch(`/api/me?wallet=${addr}`)
+    fetch(`/api/me?wallet=${addr}&n=${nonce}`, { cache: "no-store" })
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? "Could not load your wallet");
@@ -111,7 +114,7 @@ export function MyWallet() {
     return () => {
       live = false;
     };
-  }, [addr]);
+  }, [addr, nonce]);
 
   if (!addr)
     return (
@@ -125,8 +128,8 @@ export function MyWallet() {
     );
 
   const listed = data
-    ? [...data.created, ...data.owned].filter(
-        (s) => s.priceSol !== null && (s.kind === "license" ? s.creator === addr && !s.license : s.owner === addr),
+    ? [...data.created, ...data.owned].filter((s) =>
+        s.license ? s.license.sale !== null : s.owner === addr && (s.priceSol !== null || s.sale !== null),
       )
     : [];
   const counts: Record<Tab, number | undefined> = {
@@ -172,9 +175,10 @@ export function MyWallet() {
         <StrategyTable
           rows={tab === "created" ? data.created : tab === "listed" ? listed : data.owned}
           wallet={addr}
+          onChange={() => setNonce((n) => n + 1)}
           empty={
             tab === "listed" ? (
-              "Nothing for sale. Set a licence price when you mint a strategy to sell licences on the marketplace."
+              "Nothing for sale. Sell licences of a strategy you hold, or resell an original or a licence."
             ) : tab === "created" ? (
               <>
                 You have not published a strategy yet.{" "}
@@ -246,7 +250,17 @@ export function MyWallet() {
   );
 }
 
-function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet: string; empty: React.ReactNode }) {
+function StrategyTable({
+  rows,
+  wallet,
+  empty,
+  onChange,
+}: {
+  rows: Data["created"];
+  wallet: string;
+  empty: React.ReactNode;
+  onChange: () => void;
+}) {
   if (!rows.length) return <p className="text-zinc-500">{empty}</p>;
   return (
     <div className="panel overflow-x-auto p-0">
@@ -265,7 +279,10 @@ function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet:
         </thead>
         <tbody className="[&_td]:px-3 [&_td]:py-2.5">
           {rows.map((s) => (
-            <tr key={s.address} className="border-t border-zinc-800/70 first:border-t-0 hover:bg-zinc-900/60">
+            <tr
+              key={s.license?.address ?? s.address}
+              className="border-t border-zinc-800/70 first:border-t-0 hover:bg-zinc-900/60"
+            >
               <td>
                 <div className="flex items-center gap-3">
                   <Thumb template={s.template} />
@@ -283,26 +300,38 @@ function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet:
                 {s.market}
                 <div className="text-xs text-zinc-500">{s.tf}</div>
               </td>
-              <td className="text-zinc-400">{s.license ? "licence" : s.owner === wallet ? "you" : short(s.owner)}</td>
+              <td className="text-zinc-400">
+                {s.license ? `licence #${s.license.name.split("#").pop()}` : s.owner === wallet ? "you" : short(s.owner)}
+              </td>
               <td className="text-right">
-                {s.priceSol !== null && !s.license ? (
-                  <div className="space-y-1">
-                    <div className="font-mono text-zinc-200">{fmtSol(s.priceSol)}</div>
-                    {s.kind === "license" && (
-                      <div className="text-[11px] text-zinc-500">
-                        {s.sold}
+                {s.license ? (
+                  <SellControl
+                    asset={s.license.address}
+                    owner={wallet}
+                    salePriceSol={s.license.sale}
+                    what="licence"
+                    author={s.creator}
+                    onDone={onChange}
+                  />
+                ) : (
+                  <div className="flex flex-col items-end gap-1">
+                    {s.priceSol !== null && (
+                      <div className="text-xs text-zinc-400">
+                        licence <span className="font-mono text-zinc-200">{fmtSol(s.priceSol)}</span> · {s.sold}
                         {s.supply !== null ? `/${s.supply}` : ""} sold
                       </div>
                     )}
-                    <DelistButton
+                    <LicenseTerms asset={s.address} owner={s.owner} priceSol={s.priceSol} supply={s.supply} onDone={onChange} />
+                    <SellControl
                       asset={s.address}
-                      owner={s.kind === "license" ? s.creator : s.owner}
-                      kind={s.kind ?? "nft"}
-                      supply={s.supply}
+                      owner={s.owner}
+                      salePriceSol={s.sale}
+                      what="original"
+                      author={s.creator}
+                      onDone={onChange}
                     />
+                    {s.owner !== wallet && s.priceSol === null && <span className="text-xs text-zinc-500">—</span>}
                   </div>
-                ) : (
-                  <span className="text-xs text-zinc-500">—</span>
                 )}
               </td>
               <MetricCells m={s.m} />

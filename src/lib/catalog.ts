@@ -15,8 +15,10 @@ export interface CatalogRow {
   creator: string;
   owner: string;
   priceSol: number | null;
-  kind: "license" | "nft" | null;
   supply: number | null;
+  /** Cheapest licence on resale, and the original's resale price. */
+  resaleFloor: number | null;
+  originalSale: number | null;
   sold: number;
   licensees: string[];
   market: string;
@@ -37,9 +39,13 @@ export interface CatalogRow {
 export async function getCatalog(limit = 60): Promise<CatalogRow[]> {
   const [strategies, runs, licenses] = await Promise.all([listStrategies(), listRuns(), listLicenses().catch(() => [])]);
   // Listed first so a long gallery never pushes strategies for sale out of the limit.
-  const ordered = [...strategies].sort((a, b) => Number(!!b.listing) - Number(!!a.listing)).slice(0, limit);
+  const onResale = new Set(licenses.filter((l) => l.sale).map((l) => l.strategyAddress));
+  const forSale = (s: (typeof strategies)[number]) => !!s.listing || !!s.sale || onResale.has(s.address);
+  const ordered = [...strategies].sort((a, b) => Number(forSale(b)) - Number(forSale(a))).slice(0, limit);
   return Promise.all(
     ordered.map(async (s): Promise<CatalogRow> => {
+      const ofThis = licenses.filter((l) => l.strategyAddress === s.address);
+      const floor = ofThis.flatMap((l) => (l.sale ? [l.sale.priceSol] : []));
       const base = {
         address: s.address,
         name: s.strategy.name,
@@ -50,10 +56,11 @@ export async function getCatalog(limit = 60): Promise<CatalogRow[]> {
         creator: s.creator,
         owner: s.owner,
         priceSol: s.listing?.priceSol ?? null,
-        kind: s.listing?.kind ?? null,
         supply: s.listing?.supply ?? null,
-        licensees: licenses.filter((l) => l.strategyAddress === s.address).map((l) => l.owner),
-        sold: licenses.filter((l) => l.strategyAddress === s.address).length,
+        licensees: ofThis.map((l) => l.owner),
+        sold: ofThis.length,
+        resaleFloor: floor.length ? Math.min(...floor) : null,
+        originalSale: s.sale?.priceSol ?? null,
         runs: runs.filter((r) => r.strategyAddress === s.address).length,
       };
       try {
