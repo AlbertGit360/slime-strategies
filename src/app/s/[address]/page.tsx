@@ -12,6 +12,7 @@ import { StrategyRules } from "@/components/StrategyRules";
 import { RevealButton } from "@/components/RevealButton";
 import { TradeList } from "@/components/TradeList";
 import { RunButton } from "@/components/RunButton";
+import { YouBadge } from "@/components/YouBadge";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export default function StrategyPage(props: PageProps<"/s/[address]">) {
@@ -37,26 +38,39 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="label">{t.title} strategy</span>
-            <span className={`rounded border px-1.5 py-px text-[10px] uppercase tracking-wider ${asset.private ? "border-amber-700/60 text-amber-400" : "border-zinc-700 text-zinc-400"}`}>
-              {asset.private ? "Private" : "Public"}
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">{s.name}</h1>
-          <div className="flex flex-wrap gap-x-4 text-sm text-zinc-400">
-            <span>{market}</span>
-            <span>{s.tf} candles</span>
-            {sim && <span className="font-mono">{fmtPrice(sim.pool.priceUsd)}</span>}
-            {sim && <span>liquidity {fmtUsd(sim.pool.liquidityUsd)}</span>}
-          </div>
-          <div className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
-            <a href={explorerAddress(address)} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">
-              NFT {short(address)} ↗
-            </a>
-            <span>creator {short(asset.creator)}</span>
-            <span>holder {short(asset.owner)}</span>
+        <div className="flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/img/${s.template}.svg`}
+            alt={`${t.title} strategy NFT`}
+            width={112}
+            height={112}
+            className="hidden rounded-md border border-zinc-800 sm:block"
+          />
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="label">{t.title} strategy</span>
+              <span
+                className={`rounded border px-1.5 py-px text-[10px] uppercase tracking-wider ${asset.private ? "border-amber-700/60 text-amber-400" : "border-zinc-700 text-zinc-400"}`}
+              >
+                {asset.private ? "Private" : "Public"}
+              </span>
+              <YouBadge creator={asset.creator} owner={asset.owner} runOwners={myRuns.map((r) => r.owner)} />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">{s.name}</h1>
+            <div className="flex flex-wrap gap-x-4 text-sm text-zinc-400">
+              <span>{market}</span>
+              <span>{s.tf} candles</span>
+              {sim && <span className="font-mono">{fmtPrice(sim.pool.priceUsd)}</span>}
+              {sim && <span>liquidity {fmtUsd(sim.pool.liquidityUsd)}</span>}
+            </div>
+            <div className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
+              <a href={explorerAddress(address)} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">
+                NFT {short(address)} ↗
+              </a>
+              <span>creator {short(asset.creator)}</span>
+              <span>holder {short(asset.owner)}</span>
+            </div>
           </div>
         </div>
         <RunButton strategy={address} name={s.name} />
@@ -71,8 +85,8 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
             asset.private ? (
               <div className="space-y-2">
                 <p className="text-xs text-zinc-400">
-                  The parameters are sealed. The NFT carries a sha256 commitment to them, fixed at mint, so the backtest and
-                  every run are a track record of rules that cannot be changed afterwards. Only the holder can reveal them.
+                  The parameters are sealed. The NFT carries a sha256 commitment to them, fixed at mint, so the backtest and every
+                  run are a track record of rules that cannot be changed afterwards. Only the holder can reveal them.
                 </p>
                 <div className="break-all font-mono text-[11px] text-zinc-500">commitment {asset.commit}</div>
                 <RevealButton address={address} owner={asset.owner} />

@@ -22,6 +22,7 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 
    - **Private**: a *verifiable track record without giving the strategy away*. Only a sha256 commitment to the rules (plus the rules sealed with a server key) goes on-chain. The server still backtests and runs the strategy, so its results are public; only the current holder of the NFT can reveal the rules, by signing a message with their wallet. The browser then recomputes `sha256(salt ‖ rules)` and checks it against the commitment minted on-chain, which proves the track record was built with exactly these rules.
 5. **Leaderboard** (`/`): every published strategy, found on-chain, ranked by its backtest.
 6. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
+7. **My wallet** (`/me`): the connected wallet's strategies (created, and owned from other creators) and its paper runs, with live PnL, read from devnet. Strategy pages tag "Your strategy" / "You have a run".
 
 ## Strategy page and leaderboard
 
@@ -36,7 +37,7 @@ Everything in this repository was written in the hackathon window (see the commi
 
 - **Dec 3–4**: strategy engine (4 templates), CoinGecko onchain OHLCV backtests, Metaplex Core strategy and run NFTs on devnet, on-chain gallery, paper-trading runs from the mint block time.
 - **Dec 5**: private strategies (commit + sealed rules + holder-only reveal with wallet signature), performance panel (win rate, return, APR, drawdown, trades), leaderboard.
-- **Dec 6**: plain-language strategy description on every strategy and run page and in the NFT metadata, neutral trading-terminal design, NFT metadata readable by Solana Explorer (CORS). Major pools first in the pool picker, thin trending pools filtered out; "Find best settings" parameter search.
+- **Dec 6**: plain-language strategy description on every strategy and run page and in the NFT metadata, neutral trading-terminal design, NFT metadata readable by Solana Explorer (CORS). Major pools first in the pool picker, thin trending pools filtered out; "Find best settings" parameter search. My wallet page, NFT image on strategy pages and in the leaderboard, NFT art in Solana colours.
 
 ## Screenshots
 

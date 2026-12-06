@@ -13,9 +13,9 @@ export default function Home() {
       <section className="space-y-3">
         <h1 className="text-3xl font-semibold tracking-tight">Verifiable track records for Solana trading strategies.</h1>
         <p className="max-w-2xl text-zinc-400">
-          Every strategy is a Metaplex Core NFT for a long-tail Solana pool, backtested on CoinGecko onchain candles.
-          Publish the rules openly or keep them private behind an on-chain commitment, and let anyone start a
-          paper-trading run that is tracked from the block it was minted in.
+          Every strategy is a Metaplex Core NFT for a long-tail Solana pool, backtested on CoinGecko onchain candles. Publish the
+          rules openly or keep them private behind an on-chain commitment, and let anyone start a paper-trading run that is
+          tracked from the block it was minted in.
         </p>
         <div className="flex gap-3">
           <Link href="/create" className="btn">
@@ -35,8 +35,8 @@ export default function Home() {
           <Leaderboard />
         </Suspense>
         <p className="text-xs text-zinc-500">
-          Backtest of up to 1000 candles, $1,000 paper capital. Ranked by a score of win rate, return, edge over buy &amp;
-          hold and max drawdown; strategies with fewer than 3 closed trades are listed last.
+          Backtest of up to 1000 candles, $1,000 paper capital. Ranked by a score of win rate, return, edge over buy &amp; hold
+          and max drawdown; strategies with fewer than 3 closed trades are listed last.
         </p>
       </section>
     </div>
@@ -99,11 +99,23 @@ async function Leaderboard() {
               <tr key={s.address} className="border-t border-zinc-800/70 first:border-t-0 hover:bg-zinc-900/60">
                 <td className="font-mono text-zinc-500">{score?.ranked ? i + 1 : "–"}</td>
                 <td>
-                  <Link href={href} className="font-medium text-zinc-100 hover:underline">
-                    {s.strategy.name || t.title}
-                  </Link>
-                  <div className="text-xs text-zinc-500">
-                    {t.title} · {s.private ? <span className="text-amber-400">private</span> : "public"}
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/img/${s.strategy.template}.svg`}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="rounded border border-zinc-800"
+                    />
+                    <div>
+                      <Link href={href} className="font-medium text-zinc-100 hover:underline">
+                        {s.strategy.name || t.title}
+                      </Link>
+                      <div className="text-xs text-zinc-500">
+                        {t.title} · {s.private ? <span className="text-amber-400">private</span> : "public"}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td className="text-zinc-400">
@@ -117,7 +129,9 @@ async function Leaderboard() {
                   <>
                     <td className={`text-right font-mono tabular-nums ${tone(r.returnPct)}`}>{signed(r.returnPct)}</td>
                     <td className={`text-right font-mono tabular-nums ${tone(score.aprPct ?? 0)}`}>{fmtApr(score.aprPct)}</td>
-                    <td className="text-right font-mono tabular-nums">{r.winRatePct === null ? "—" : `${r.winRatePct.toFixed(0)}%`}</td>
+                    <td className="text-right font-mono tabular-nums">
+                      {r.winRatePct === null ? "—" : `${r.winRatePct.toFixed(0)}%`}
+                    </td>
                     <td className="text-right font-mono tabular-nums text-zinc-400">-{r.maxDrawdownPct.toFixed(1)}%</td>
                     <td className={`text-right font-mono tabular-nums ${tone(score.vsHoldPct)}`}>{signed(score.vsHoldPct)}</td>
                     <td className="text-right font-mono tabular-nums text-zinc-400">{r.closedTrades}</td>

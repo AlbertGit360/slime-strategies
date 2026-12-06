@@ -31,6 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/create" className="text-sm text-zinc-400 hover:text-zinc-100">
                 Create
               </Link>
+              <Link href="/me" className="text-sm text-zinc-400 hover:text-zinc-100">
+                My wallet
+              </Link>
               <span className="rounded border border-zinc-700 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
                 devnet · paper trading
               </span>
