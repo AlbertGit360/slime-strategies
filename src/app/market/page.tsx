@@ -14,7 +14,8 @@ export default function MarketPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Marketplace</h1>
           <p className="max-w-2xl text-sm text-zinc-400">
             Trading strategies as Solana NFTs, each with a backtest on CoinGecko onchain data. Filter by token, APR, win rate and
-            drawdown. Buying is one transaction: you pay the holder and the NFT moves to you, with no escrow program in between.
+            drawdown. Buying a licence is one transaction: you pay the author directly and a licence NFT is minted to your wallet,
+            with no escrow program in between. The author keeps the original and sets the price and supply.
           </p>
         </div>
         <CoinGeckoAttribution />

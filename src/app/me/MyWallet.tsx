@@ -27,6 +27,10 @@ interface Card {
   creator: string;
   owner: string;
   priceSol: number | null;
+  kind: "license" | "nft" | null;
+  supply: number | null;
+  sold: number;
+  license: boolean;
 }
 interface Data {
   wallet: string;
@@ -120,7 +124,11 @@ export function MyWallet() {
       </div>
     );
 
-  const listed = data ? [...data.created, ...data.owned].filter((s) => s.owner === addr && s.priceSol !== null) : [];
+  const listed = data
+    ? [...data.created, ...data.owned].filter(
+        (s) => s.priceSol !== null && (s.kind === "license" ? s.creator === addr && !s.license : s.owner === addr),
+      )
+    : [];
   const counts: Record<Tab, number | undefined> = {
     created: data?.created.length,
     listed: data ? listed.length : undefined,
@@ -166,7 +174,7 @@ export function MyWallet() {
           wallet={addr}
           empty={
             tab === "listed" ? (
-              "Nothing for sale. Set a price when you mint a strategy to list it on the marketplace."
+              "Nothing for sale. Set a licence price when you mint a strategy to sell licences on the marketplace."
             ) : tab === "created" ? (
               <>
                 You have not published a strategy yet.{" "}
@@ -275,12 +283,23 @@ function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet:
                 {s.market}
                 <div className="text-xs text-zinc-500">{s.tf}</div>
               </td>
-              <td className="text-zinc-400">{s.owner === wallet ? "you" : short(s.owner)}</td>
+              <td className="text-zinc-400">{s.license ? "licence" : s.owner === wallet ? "you" : short(s.owner)}</td>
               <td className="text-right">
-                {s.priceSol !== null ? (
+                {s.priceSol !== null && !s.license ? (
                   <div className="space-y-1">
                     <div className="font-mono text-zinc-200">{fmtSol(s.priceSol)}</div>
-                    <DelistButton asset={s.address} owner={s.owner} />
+                    {s.kind === "license" && (
+                      <div className="text-[11px] text-zinc-500">
+                        {s.sold}
+                        {s.supply !== null ? `/${s.supply}` : ""} sold
+                      </div>
+                    )}
+                    <DelistButton
+                      asset={s.address}
+                      owner={s.kind === "license" ? s.creator : s.owner}
+                      kind={s.kind ?? "nft"}
+                      supply={s.supply}
+                    />
                   </div>
                 ) : (
                   <span className="text-xs text-zinc-500">—</span>

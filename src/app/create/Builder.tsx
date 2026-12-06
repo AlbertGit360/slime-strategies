@@ -19,7 +19,7 @@ import {
   type Timeframe,
 } from "@/lib/strategy/types";
 import { defaultCustom } from "@/lib/strategy/custom";
-import { fmtSol, MAX_PRICE_SOL, mintFee, LISTING_FEE_PCT } from "@/lib/market/config";
+import { fmtSol, MAX_PRICE_SOL, MAX_SUPPLY, mintFee, LISTING_FEE_PCT } from "@/lib/market/config";
 import { CustomBuilder } from "./CustomBuilder";
 import { TuneCard, type Tuned } from "./TuneCard";
 import { friendly, mintStrategy } from "@/lib/solana/mint";
@@ -59,6 +59,7 @@ export function Builder({
   const [days, setDays] = useState<number>(90);
   const [rules, setRules] = useState<CustomRules>(defaultCustom());
   const [priceSol, setPriceSol] = useState(0);
+  const [supply, setSupply] = useState(10);
   const [feePct, setFeePct] = useState(0.5);
   const [params, setParams] = useState<Record<string, number>>(defaultParams("breakout"));
   const [name, setName] = useState("");
@@ -132,7 +133,7 @@ export function Builder({
     setBusy("mint");
     setError("");
     try {
-      const m = await mintStrategy(wallet, name, code, { isPrivate, feeSol: fee.totalSol, priceSol, marketAuthority });
+      const m = await mintStrategy(wallet, name, code, { isPrivate, feeSol: fee.totalSol, priceSol, supply, marketAuthority });
       router.push(`/s/${m.asset}?tx=${m.signature}`);
     } catch (e) {
       setError(friendly(e));
@@ -309,7 +310,7 @@ export function Builder({
           </div>
           <label className="block text-xs">
             <div className="flex justify-between">
-              <span>Sale price on the marketplace</span>
+              <span>Licence price on the marketplace</span>
               <span className="text-zinc-500">0 = not for sale</span>
             </div>
             <div className="mt-1 flex items-center gap-2">
@@ -325,6 +326,27 @@ export function Builder({
               <span className="text-sm text-zinc-400">SOL</span>
             </div>
           </label>
+          {priceSol > 0 && (
+            <label className="block text-xs">
+              <div className="flex justify-between">
+                <span>Licences for sale</span>
+                <span className="text-zinc-500">0 = unlimited</span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                max={MAX_SUPPLY}
+                step={1}
+                className="input mt-1 font-mono"
+                value={supply}
+                onChange={(e) => setSupply(Math.min(MAX_SUPPLY, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
+              />
+              <p className="mt-1 text-[11px] text-zinc-500">
+                You keep the strategy NFT. Each buyer mints a licence and pays you directly; private rules unlock for licence
+                holders.
+              </p>
+            </label>
+          )}
           <div className="space-y-0.5 rounded-md border border-zinc-800 px-3 py-2 font-mono text-xs text-zinc-400">
             <div className="flex justify-between">
               <span>
@@ -347,7 +369,7 @@ export function Builder({
             {busy === "mint"
               ? "Confirm in your wallet…"
               : priceSol > 0
-                ? `Mint and list for ${fmtSol(priceSol)}`
+                ? `Mint and sell licences at ${fmtSol(priceSol)}`
                 : "Mint strategy NFT (devnet)"}
           </button>
           <p className="text-xs text-zinc-500">

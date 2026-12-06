@@ -5,9 +5,11 @@ import { TF_SECONDS, type Strategy } from "../strategy/types";
 // Fees (mint, listing, Pro Pass) go to the marketplace key itself: one server-held address that is
 // both the treasury and the Transfer Delegate of listed strategies. Pages get it from the server.
 
-/** Marketplace fee on a listing, taken at mint as part of the mint fee. */
+/** Marketplace fee on a listing (licence price), taken at mint as part of the mint fee. */
 export const LISTING_FEE_PCT = 2;
 export const MAX_PRICE_SOL = 1000;
+/** Licences per strategy: 0 = unlimited. */
+export const MAX_SUPPLY = 10000;
 
 /** Pro Pass: unlocks the full "Find best settings" search. */
 export const PASS_PRICE_SOL = 0.1;
@@ -36,7 +38,10 @@ export interface MintFee {
 /** Mint fee: data fee by complexity (candles + custom conditions) plus a listing fee on the asking price. */
 export function mintFee(s: Pick<Strategy, "tf" | "days" | "custom">, priceSol: number): MintFee {
   const candles = candlesFor(s);
-  const dataSol = Math.min(MAX_DATA_FEE, BASE_FEE + (PER_1000_CANDLES * candles) / 1000 + PER_CONDITION * conditionCount(s.custom));
+  const dataSol = Math.min(
+    MAX_DATA_FEE,
+    BASE_FEE + (PER_1000_CANDLES * candles) / 1000 + PER_CONDITION * conditionCount(s.custom),
+  );
   const listingSol = priceSol > 0 ? (priceSol * LISTING_FEE_PCT) / 100 : 0;
   const round = (x: number) => Math.round(x * 1e6) / 1e6;
   return { candles, dataSol: round(dataSol), listingSol: round(listingSol), totalSol: round(dataSol + listingSol) };

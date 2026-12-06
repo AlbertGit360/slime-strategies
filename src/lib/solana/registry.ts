@@ -9,7 +9,7 @@ import { unseal } from "../strategy/sealed";
 import { marketAuthority } from "../market/authority";
 import { PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
 import type { Strategy } from "../strategy/types";
-import { NAME_OFFSET, parseUri, type ParsedUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
+import { LICENSE_PREFIX, NAME_OFFSET, parseUri, type ParsedUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
 
 const umi = () => createUmi(SOLANA_RPC).use(mplCore());
 
@@ -23,8 +23,12 @@ export interface StrategyAsset {
   /** Private: only a commitment to the rules is public, the rules are sealed. */
   private: boolean;
   commit: string | null;
-  /** For sale on the marketplace: the marketplace key is its Transfer Delegate and it has a price. */
-  listing: { priceSol: number } | null;
+  /**
+   * For sale on the marketplace.
+   * - "license": the creator sells licences (copies) at priceSol, up to supply (null = unlimited); the original stays.
+   * - "nft": the NFT itself is for sale (marketplace key is its Transfer Delegate). Used by early listings.
+   */
+  listing: { kind: "license" | "nft"; priceSol: number; supply: number | null } | null;
 }
 
 export interface RunAsset {
@@ -44,17 +48,24 @@ type CoreAsset = {
   attributes?: { attributeList: { key: string; value: string }[] };
 };
 
-function listingOf(a: CoreAsset): StrategyAsset["listing"] {
+export function listingOf(a: CoreAsset): StrategyAsset["listing"] {
+  const attr = (k: string) => a.attributes?.attributeList.find((x) => x.key === k)?.value;
+  const price = Number(attr("price_sol"));
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const supply = attr("supply");
+  if (supply !== undefined) {
+    const n = Number(supply);
+    return { kind: "license", priceSol: price, supply: Number.isFinite(n) && n > 0 ? Math.floor(n) : null };
+  }
   const d = a.transferDelegate?.authority;
   if (d?.type !== "Address" || d.address?.toString() !== marketAuthority()) return null;
-  const price = Number(a.attributes?.attributeList.find((x) => x.key === "price_sol")?.value);
-  return Number.isFinite(price) && price > 0 ? { priceSol: price } : null;
+  return { kind: "nft", priceSol: price, supply: 1 };
 }
 
 function toStrategy(a: CoreAsset): StrategyAsset | null {
   if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
   const u = parseUri(a.uri);
-  if (!u || u.kind === "r") return null;
+  if (!u || (u.kind !== "s" && u.kind !== "p")) return null;
   try {
     const code = u.kind === "s" ? u.code : unseal(u.commit, u.sealed).code;
     return {
@@ -169,4 +180,60 @@ export async function hasProPass(wallet: string): Promise<boolean> {
     }
   }
   return false;
+}
+
+export interface LicenseAsset {
+  address: string;
+  owner: string;
+  strategyAddress: string;
+}
+
+/**
+ * Licences: Core assets whose update authority is the marketplace key. Only the server can create
+ * those (it co-signs every licence sale), so a licence with this authority was paid for and is
+ * within the strategy's supply. Anyone can copy the name, not the authority.
+ */
+async function readLicenses(): Promise<LicenseAsset[]> {
+  const market = marketAuthority();
+  const assets = await byPrefix(LICENSE_PREFIX);
+  return assets
+    .filter((a) => a.updateAuthority.address?.toString() === market)
+    .map((a) => {
+      const u = parseUri(a.uri);
+      return u?.kind === "l" ? { address: a.publicKey.toString(), owner: a.owner.toString(), strategyAddress: u.strategy } : null;
+    })
+    .filter((x): x is LicenseAsset => x !== null);
+}
+
+export async function listLicenses(): Promise<LicenseAsset[]> {
+  "use cache";
+  cacheLife("seconds");
+  return readLicenses();
+}
+
+/** Uncached count, for enforcing a strategy's licence supply at sale time. */
+export async function licensesSoldNow(strategy: string): Promise<number> {
+  return (await readLicenses()).filter((l) => l.strategyAddress === strategy).length;
+}
+
+/** Does this wallet hold a valid licence of the strategy right now (uncached)? */
+export async function holdsLicense(wallet: string, strategy: string): Promise<boolean> {
+  return (await readLicenses()).some((l) => l.owner === wallet && l.strategyAddress === strategy);
+}
+
+export async function getStrategyAttrs(
+  address: string,
+): Promise<{ creator: string; owner: string; name: string; listing: StrategyAsset["listing"] } | null> {
+  try {
+    const a = (await fetchAsset(umi(), publicKey(address))) as unknown as CoreAsset;
+    if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
+    return {
+      creator: a.updateAuthority.address?.toString() ?? "",
+      owner: a.owner.toString(),
+      name: a.name.slice(STRATEGY_PREFIX.length),
+      listing: listingOf(a),
+    };
+  } catch {
+    return null;
+  }
 }

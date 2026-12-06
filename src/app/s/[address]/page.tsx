@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getStrategy, listRuns } from "@/lib/solana/registry";
+import { getStrategy, listLicenses, listRuns } from "@/lib/solana/registry";
 import { explorerAddress } from "@/lib/solana/config";
 import { simulate } from "@/lib/simulate";
 import { templateById } from "@/lib/strategy/templates";
@@ -35,7 +35,13 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
   if (!asset) notFound();
   const s = asset.strategy;
   const t = templateById(s.template)!;
-  const [sim, runs] = await Promise.all([simulate(s).catch(() => null), listRuns().catch(() => [])]);
+  const [sim, runs, licenses] = await Promise.all([
+    simulate(s).catch(() => null),
+    listRuns().catch(() => []),
+    listLicenses().catch(() => []),
+  ]);
+  const licensees = licenses.filter((l) => l.strategyAddress === address).map((l) => l.owner);
+  const sold = licensees.length;
   const myRuns = runs.filter((r) => r.strategyAddress === address);
   const market = sim ? `${sim.pool.name} on ${sim.pool.dex}` : s.pool;
 
@@ -59,7 +65,12 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
               >
                 {asset.private ? "Private" : "Public"}
               </span>
-              <YouBadge creator={asset.creator} owner={asset.owner} runOwners={myRuns.map((r) => r.owner)} />
+              <YouBadge
+                creator={asset.creator}
+                owner={asset.owner}
+                runOwners={myRuns.map((r) => r.owner)}
+                licensees={licensees}
+              />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">{s.name}</h1>
             <div className="flex flex-wrap gap-x-4 text-sm text-zinc-400">
@@ -82,13 +93,35 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
           {asset.listing ? (
             <div className="panel space-y-2">
               <div className="flex items-baseline justify-between">
-                <span className="label">For sale</span>
+                <span className="label">{asset.listing.kind === "license" ? "Licences" : "For sale"}</span>
                 <span className="font-mono text-lg">{fmtSol(asset.listing.priceSol)}</span>
               </div>
-              <BuyButton asset={address} priceSol={asset.listing.priceSol} owner={asset.owner} />
+              {asset.listing.kind === "license" && (
+                <div className="text-xs text-zinc-400">
+                  {sold} sold{asset.listing.supply !== null ? ` of ${asset.listing.supply}` : " · unlimited supply"}
+                </div>
+              )}
+              <BuyButton
+                asset={address}
+                priceSol={asset.listing.priceSol}
+                owner={asset.owner}
+                creator={asset.creator}
+                kind={asset.listing.kind}
+                licensees={licensees}
+                soldOut={asset.listing.supply !== null && sold >= asset.listing.supply}
+              />
               <div className="text-right">
-                <DelistButton asset={address} owner={asset.owner} />
+                <DelistButton
+                  asset={address}
+                  owner={asset.listing.kind === "license" ? asset.creator : asset.owner}
+                  kind={asset.listing.kind}
+                  supply={asset.listing.supply}
+                />
               </div>
+            </div>
+          ) : licensees.length ? (
+            <div className="panel text-xs text-zinc-400">
+              {sold} licence{sold === 1 ? "" : "s"} sold · not on sale now
             </div>
           ) : null}
           <RunButton strategy={address} name={s.name} />
@@ -108,7 +141,7 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
                   run are a track record of rules that cannot be changed afterwards. Only the holder can reveal them.
                 </p>
                 <div className="break-all font-mono text-[11px] text-zinc-500">commitment {asset.commit}</div>
-                <RevealButton address={address} owner={asset.owner} />
+                <RevealButton address={address} owner={asset.owner} licensees={licensees} />
               </div>
             ) : undefined
           }

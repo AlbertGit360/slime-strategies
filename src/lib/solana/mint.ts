@@ -3,11 +3,18 @@
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
 import { generateSigner, publicKey, type Instruction } from "@metaplex-foundation/umi";
 import { walletAdapterIdentity } from "@metaplex-foundation/umi-signer-wallet-adapters";
-import { create, fetchAsset, mplCore, revokePluginAuthority, type CreateArgsPlugin } from "@metaplex-foundation/mpl-core";
+import {
+  create,
+  fetchAsset,
+  mplCore,
+  revokePluginAuthority,
+  updatePlugin,
+  type CreateArgsPlugin,
+} from "@metaplex-foundation/mpl-core";
 import { base58 } from "@metaplex-foundation/umi/serializers";
 import { Connection, VersionedTransaction } from "@solana/web3.js";
 import type { WalletContextState } from "@solana/wallet-adapter-react";
-import { MAX_NAME, RUN_PREFIX, runUri, SOLANA_RPC, STRATEGY_PREFIX, strategyUri, privateStrategyUri, passUri } from "./config";
+import { RUN_PREFIX, runUri, SOLANA_RPC, STRATEGY_PREFIX, strategyUri, privateStrategyUri, passUri } from "./config";
 import { PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
 import { toLamports, transferSolIx } from "../market/sol";
 
@@ -39,13 +46,16 @@ async function mintCore(
   return { asset: asset.publicKey.toString(), signature: base58.deserialize(res.signature)[0] };
 }
 
-export const cleanName = (s: string) => s.replace(/[^\p{L}\p{N} _.\-!?#]/gu, "").trim().slice(0, MAX_NAME);
+import { cleanName } from "./names";
+export { cleanName };
 
 export interface PublishOptions {
   isPrivate: boolean;
   feeSol: number;
-  /** Asking price; 0 = not for sale. */
+  /** Licence price; 0 = not for sale. */
   priceSol: number;
+  /** Licences on sale: 0 = unlimited. */
+  supply: number;
   /** Marketplace key: receives the fee and becomes Transfer Delegate when the strategy is listed. */
   marketAuthority: string;
 }
@@ -53,13 +63,17 @@ export interface PublishOptions {
 /**
  * Publish a strategy: a Metaplex Core NFT. Public: the metadata URI carries the encoded rules.
  * Private: the server seals the rules first and the URI carries only a commitment + the sealed blob.
- * Listed: the marketplace key becomes the Transfer Delegate and the price is stored in the Attributes plugin.
+ * For sale: the licence price and supply go in the Attributes plugin; the creator keeps the NFT and can change them.
  */
 export async function mintStrategy(wallet: WalletContextState, name: string, code: string, o: PublishOptions) {
   const origin = window.location.origin;
   let uri = strategyUri(origin, code);
   if (o.isPrivate) {
-    const r = await fetch("/api/seal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const r = await fetch("/api/seal", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error ?? "Could not seal the rules");
     uri = privateStrategyUri(origin, j.commit, j.sealed);
@@ -67,8 +81,13 @@ export async function mintStrategy(wallet: WalletContextState, name: string, cod
   const plugins: CreateArgsPlugin[] | undefined =
     o.priceSol > 0
       ? [
-          { type: "TransferDelegate", authority: { type: "Address", address: publicKey(o.marketAuthority) } },
-          { type: "Attributes", attributeList: [{ key: "price_sol", value: String(o.priceSol) }] },
+          {
+            type: "Attributes",
+            attributeList: [
+              { key: "price_sol", value: String(o.priceSol) },
+              { key: "supply", value: String(Math.max(0, Math.floor(o.supply))) },
+            ],
+          },
         ]
       : undefined;
   return mintCore(wallet, STRATEGY_PREFIX + cleanName(name), uri, { sol: o.feeSol, to: o.marketAuthority }, plugins);
@@ -88,19 +107,46 @@ export function mintPass(wallet: WalletContextState, marketAuthority: string) {
 export async function delist(wallet: WalletContextState, assetAddress: string) {
   const umi = umiFor(wallet);
   const asset = await fetchAsset(umi, publicKey(assetAddress));
-  const res = await revokePluginAuthority(umi, { asset: asset.publicKey, plugin: { type: "TransferDelegate" } }).sendAndConfirm(umi, {
-    confirm: { commitment: "confirmed" },
-  });
+  const res = await revokePluginAuthority(umi, { asset: asset.publicKey, plugin: { type: "TransferDelegate" } }).sendAndConfirm(
+    umi,
+    {
+      confirm: { commitment: "confirmed" },
+    },
+  );
   return base58.deserialize(res.signature)[0];
 }
 
-/** Buy a listed strategy: the server builds and co-signs the sale, the buyer signs and sends it. */
-export async function buyStrategy(wallet: WalletContextState, assetAddress: string): Promise<string> {
+/** Stop selling licences: the creator sets the price attribute to 0 (the supply is kept). */
+export async function stopLicenses(wallet: WalletContextState, assetAddress: string, supply: number | null) {
+  const umi = umiFor(wallet);
+  const res = await updatePlugin(umi, {
+    asset: publicKey(assetAddress),
+    plugin: {
+      type: "Attributes",
+      attributeList: [
+        { key: "price_sol", value: "0" },
+        { key: "supply", value: String(supply ?? 0) },
+      ],
+    },
+  }).sendAndConfirm(umi, { confirm: { commitment: "confirmed" } });
+  return base58.deserialize(res.signature)[0];
+}
+
+/**
+ * Buy from the marketplace: the server builds and co-signs the sale, the buyer signs and sends it.
+ * kind "license": mint a licence of the strategy; kind "nft": buy the strategy NFT itself (early listings).
+ */
+export async function buyStrategy(
+  wallet: WalletContextState,
+  assetAddress: string,
+  kind: "license" | "nft" = "license",
+): Promise<string> {
   if (!wallet.publicKey || !wallet.signTransaction) throw new Error("Connect a wallet that can sign transactions");
-  const r = await fetch("/api/market/buy", {
+  const buyer = wallet.publicKey.toBase58();
+  const r = await fetch(kind === "license" ? "/api/market/license" : "/api/market/buy", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ asset: assetAddress, buyer: wallet.publicKey.toBase58() }),
+    body: JSON.stringify(kind === "license" ? { strategy: assetAddress, buyer } : { asset: assetAddress, buyer }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error ?? "Could not prepare the purchase");
@@ -108,7 +154,10 @@ export async function buyStrategy(wallet: WalletContextState, assetAddress: stri
   const signed = await wallet.signTransaction(tx);
   const conn = new Connection(SOLANA_RPC, "confirmed");
   const sig = await conn.sendRawTransaction(signed.serialize());
-  const conf = await conn.confirmTransaction({ signature: sig, blockhash: j.blockhash, lastValidBlockHeight: j.lastValidBlockHeight }, "confirmed");
+  const conf = await conn.confirmTransaction(
+    { signature: sig, blockhash: j.blockhash, lastValidBlockHeight: j.lastValidBlockHeight },
+    "confirmed",
+  );
   if (conf.value.err) throw new Error("The purchase transaction failed");
   return sig;
 }

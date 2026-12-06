@@ -29,13 +29,14 @@ async function checkCommit(r: Revealed): Promise<boolean> {
   return bytesToB64url(h) === r.commit;
 }
 
-export function RevealButton({ address, owner }: { address: string; owner: string }) {
+export function RevealButton({ address, owner, licensees = [] }: { address: string; owner: string; licensees?: string[] }) {
   const wallet = useWallet();
   const modal = useWalletModal();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [rev, setRev] = useState<(Revealed & { ok: boolean }) | null>(null);
-  const isHolder = wallet.publicKey?.toBase58() === owner;
+  const me = wallet.publicKey?.toBase58() ?? "";
+  const isHolder = me === owner || licensees.includes(me);
 
   async function go() {
     if (!wallet.connected) return modal.setVisible(true);
@@ -48,7 +49,7 @@ export function RevealButton({ address, owner }: { address: string; owner: strin
       const r = await fetch("/api/reveal", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ address, time, signature: b64(sig) }),
+        body: JSON.stringify({ address, time, signature: b64(sig), wallet: wallet.publicKey!.toBase58() }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Reveal failed");
@@ -97,9 +98,11 @@ export function RevealButton({ address, owner }: { address: string; owner: strin
   return (
     <div className="space-y-1">
       <button className="btn-ghost text-sm" onClick={go} disabled={busy}>
-        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "Reveal rules (holder only)"}
+        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "Reveal rules (holder or licensee)"}
       </button>
-      {wallet.connected && !isHolder && <p className="text-xs text-zinc-500">Only the current holder of this NFT can reveal its rules.</p>}
+      {wallet.connected && !isHolder && (
+        <p className="text-xs text-zinc-500">Only the holder of this NFT or of a licence can reveal its rules.</p>
+      )}
       {error && <p className="text-sm text-rose-400">{error}</p>}
     </div>
   );

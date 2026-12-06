@@ -1,5 +1,5 @@
 import "server-only";
-import { listRuns, listStrategies } from "./solana/registry";
+import { listLicenses, listRuns, listStrategies } from "./solana/registry";
 import { simulate } from "./simulate";
 import { scoreOf } from "./strategy/score";
 import type { TemplateId, Timeframe } from "./strategy/types";
@@ -15,6 +15,10 @@ export interface CatalogRow {
   creator: string;
   owner: string;
   priceSol: number | null;
+  kind: "license" | "nft" | null;
+  supply: number | null;
+  sold: number;
+  licensees: string[];
   market: string;
   token: string;
   runs: number;
@@ -31,7 +35,7 @@ export interface CatalogRow {
 }
 
 export async function getCatalog(limit = 60): Promise<CatalogRow[]> {
-  const [strategies, runs] = await Promise.all([listStrategies(), listRuns()]);
+  const [strategies, runs, licenses] = await Promise.all([listStrategies(), listRuns(), listLicenses().catch(() => [])]);
   // Listed first so a long gallery never pushes strategies for sale out of the limit.
   const ordered = [...strategies].sort((a, b) => Number(!!b.listing) - Number(!!a.listing)).slice(0, limit);
   return Promise.all(
@@ -46,6 +50,10 @@ export async function getCatalog(limit = 60): Promise<CatalogRow[]> {
         creator: s.creator,
         owner: s.owner,
         priceSol: s.listing?.priceSol ?? null,
+        kind: s.listing?.kind ?? null,
+        supply: s.listing?.supply ?? null,
+        licensees: licenses.filter((l) => l.strategyAddress === s.address).map((l) => l.owner),
+        sold: licenses.filter((l) => l.strategyAddress === s.address).length,
         runs: runs.filter((r) => r.strategyAddress === s.address).length,
       };
       try {

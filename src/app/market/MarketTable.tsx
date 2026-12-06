@@ -164,7 +164,24 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
                     )}
                     <td className="text-right">
                       {r.priceSol !== null ? (
-                        <BuyButton asset={r.address} priceSol={r.priceSol} owner={r.owner} small />
+                        <div className="inline-flex flex-col items-end gap-0.5">
+                          <BuyButton
+                            asset={r.address}
+                            priceSol={r.priceSol}
+                            owner={r.owner}
+                            creator={r.creator}
+                            kind={r.kind ?? "license"}
+                            licensees={r.licensees}
+                            soldOut={r.supply !== null && r.kind === "license" && r.sold >= r.supply}
+                            small
+                          />
+                          {r.kind === "license" && (
+                            <span className="text-[11px] text-zinc-500">
+                              {r.sold}
+                              {r.supply !== null ? `/${r.supply}` : ""} sold
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-xs text-zinc-500">not for sale</span>
                       )}
