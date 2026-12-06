@@ -8,7 +8,35 @@ export const TF_SECONDS: Record<Timeframe, number> = { "15m": 900, "1h": 3600, "
 /** [time (unix seconds), open, high, low, close, volume USD], oldest first. */
 export type Candle = [number, number, number, number, number, number];
 
-export type TemplateId = "breakout" | "dip" | "grid" | "dca";
+export type TemplateId = "breakout" | "dip" | "grid" | "dca" | "custom";
+
+/** Backtest window in days. Absent: the latest 1000 candles (strategies minted before periods existed). */
+export const PERIODS = [30, 90, 365, 730, 3650] as const;
+export const PERIOD_LABEL: Record<number, string> = { 30: "30 days", 90: "90 days", 365: "1 year", 730: "2 years", 3650: "Max" };
+
+/**
+ * Custom strategy conditions, compact so they fit in the NFT's metadata URI.
+ *  ["rsi", len, op, level]           RSI(len) below (op 0) / above (op 1) level
+ *  ["ma", kind, len, op]             close below (0) / above (1) EMA (kind 0) or SMA (kind 1) of len
+ *  ["cross", kind, fast, slow, dir]  fast MA crosses above (dir 1) / below (dir 0) slow MA
+ *  ["brk", n, dir]                   close above the n-bar high (dir 1) / below the n-bar low (dir 0)
+ *  ["vol", n, mult]                  volume above mult x its n-bar average
+ *  ["chg", n, op, pct]               change over n bars below (0) / above (1) pct %
+ */
+export type Condition =
+  | ["rsi", number, number, number]
+  | ["ma", number, number, number]
+  | ["cross", number, number, number, number]
+  | ["brk", number, number]
+  | ["vol", number, number]
+  | ["chg", number, number, number];
+
+export interface CustomRules {
+  entry: Condition[];
+  entryAll: boolean; // true = AND, false = OR
+  exit: Condition[];
+  exitAll: boolean;
+}
 
 export interface Strategy {
   v: 1;
@@ -18,6 +46,8 @@ export interface Strategy {
   tf: Timeframe;
   params: Record<string, number>;
   feePct: number; // per trade side: pool fee + slippage
+  days?: number; // backtest window, see PERIODS
+  custom?: CustomRules; // only for template "custom"
 }
 
 export interface Trade {

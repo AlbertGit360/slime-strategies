@@ -1,6 +1,6 @@
 # Slime Strategies
 
-Trading-bot strategies published as Solana NFTs: build a strategy, backtest it on CoinGecko onchain candles, publish it as a Metaplex Core NFT, and let anyone mint a run of it that paper-trades from that moment on.
+**A marketplace of trading strategies built on CoinGecko API data.** Traders build a strategy, backtest it on CoinGecko onchain candles, mint it as a Solana NFT and set a price. Buyers search the marketplace by token, APR, win rate or drawdown and buy a strategy in one transaction. Anyone can start a paper-trading run of a strategy that is tracked from the block it was minted in, so every track record is verifiable.
 
 Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 2026). Track: **Trading**.
 
@@ -10,19 +10,23 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 
 
 ## What it does
 
-1. **Create** (`/create`): pick one of the trending Solana pools (or paste any pool address), choose a strategy type and tune its rules:
-   - **Breakout**: buy a close above the N-bar high, exit on a trailing stop or take profit.
-   - **Trend dip**: in an uptrend (price above EMA), buy RSI dips, sell when RSI recovers or on a stop.
-   - **Grid**: buy levels below the start price, sell each filled level one step higher.
-   - **DCA**: buy a slice every N bars, sell all at a profit target.
-2. **Find best settings**: one click tests about 900 settings (every strategy type × timeframe × parameter grid) on the pool's CoinGecko candles and lists the best by leaderboard score; click one to apply it.
-3. **Backtest**: up to 1000 candles (15m / 1h / 4h / 1d) of the pool from CoinGecko, with fees and slippage. Shows trades on the chart, the equity curve, return vs buy & hold, max drawdown, win rate.
-4. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet, **public** or **private**:
-   - **Public**: the rules are encoded in the NFT's metadata URI, so they are on-chain and anyone can re-run the backtest.
-   - **Private**: a *verifiable track record without giving the strategy away*. Only a sha256 commitment to the rules (plus the rules sealed with a server key) goes on-chain. The server still backtests and runs the strategy, so its results are public; only the current holder of the NFT can reveal the rules, by signing a message with their wallet. The browser then recomputes `sha256(salt ‖ rules)` and checks it against the commitment minted on-chain, which proves the track record was built with exactly these rules.
-5. **Leaderboard** (`/`): every published strategy, found on-chain, ranked by its backtest.
-6. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
-7. **My wallet** (`/me`): the connected wallet's strategies (created, and owned from other creators) and its paper runs, with live PnL, read from devnet. Strategy pages tag "Your strategy" / "You have a run".
+**Seller**
+
+1. **Create** (`/create`): pick a pool (major Solana pools such as SOL/USDC first, then trending long-tail pools with thin ones filtered out), a **backtest period** (30 days, 90 days, 1 year, 2 years or Max; a younger pool is tested from its first candle) and a strategy type:
+   - templates **Breakout**, **Trend dip**, **Grid**, **DCA** with tunable parameters;
+   - **Custom**: a rule builder. Entry and exit are up to 4 conditions each, combined with AND / OR: RSI level, price vs EMA/SMA, EMA/SMA cross, breakout of the N-candle high or low, volume spike, price change over N candles. Plus stop loss, take profit and trailing stop.
+2. **Find best settings**: tests up to ~900 settings (every template × each timeframe that fits the period × a parameter grid) on the pool's CoinGecko candles and lists the best by leaderboard score. Free: 1 search per day and the top result; a **Pro Pass** NFT (0.1 devnet SOL) unlocks unlimited searches and every result.
+3. **Backtest** with fees and slippage: trades on the chart, equity curve, return vs buy & hold, APR, win rate, max drawdown.
+4. **Mint** the strategy as a Metaplex Core NFT, **public** (rules in the metadata URI) or **private** (only a sha256 commitment on-chain; see below), and optionally **list it for sale** at a price. The **mint fee** scales with the data the strategy uses (candles in its period, custom conditions) plus 2% of the asking price, and is paid in the same transaction.
+
+**Buyer**
+
+5. **Marketplace** (`/market`): every strategy with its backtest, filtered by token or name, type, min APR, min win rate, max drawdown; sorted by score, APR, return or price.
+6. **Buy**: one transaction in which the buyer pays the holder and the NFT moves to the buyer (details below). A private strategy's rules unlock for the new holder through Reveal.
+7. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. It paper-trades from the block time of its mint on live CoinGecko candles.
+8. **My wallet** (`/me`): Created, Listed (with Remove from sale), Runs (live PnL, whose strategy) and Purchased.
+
+**Private strategies.** A verifiable track record without giving the strategy away. The metadata URI carries `sha256(salt ‖ rules)` and the rules sealed with a server key. The server backtests and runs the strategy, so its results are public; only the current holder can reveal the rules, by signing a message with their wallet, and the browser checks them against the commitment minted on-chain.
 
 ## Strategy page and leaderboard
 
@@ -37,6 +41,7 @@ Everything in this repository was written in the hackathon window (see the commi
 
 - **Dec 3–4**: strategy engine (4 templates), CoinGecko onchain OHLCV backtests, Metaplex Core strategy and run NFTs on devnet, on-chain gallery, paper-trading runs from the mint block time.
 - **Dec 5**: private strategies (commit + sealed rules + holder-only reveal with wallet signature), performance panel (win rate, return, APR, drawdown, trades), leaderboard.
+- **Dec 6 (marketplace)**: listing at mint (Transfer Delegate + price attribute), one-transaction buy co-signed by the marketplace key, Marketplace page with filters, Listed / Purchased in My wallet, mint fee by data complexity + listing fee, backtest periods up to Max with paged CoinGecko history, Custom rule-builder strategies, Find best settings gated by a Pro Pass NFT.
 - **Dec 6**: plain-language strategy description on every strategy and run page and in the NFT metadata, neutral trading-terminal design, NFT metadata readable by Solana Explorer (CORS). Major pools first in the pool picker, thin trending pools filtered out; "Find best settings" parameter search. My wallet page, NFT image on strategy pages and in the leaderboard, NFT art in Solana colours.
 
 ## Screenshots
@@ -56,7 +61,7 @@ All calls go through the server (`src/lib/coingecko.ts`), the key never reaches 
 | `GET /onchain/networks/solana/pools?sort=h24_volume_usd_desc` | major pools (SOL/USDC, SOL/USDT, …) at the top of the pool picker, filtered by liquidity |
 | `GET /onchain/networks/solana/trending_pools` | trending long-tail pools in the pool picker, thin pools filtered out |
 | `GET /onchain/networks/solana/pools/{address}` | pool name, DEX, price, liquidity |
-| `GET /onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` | candles for backtests and for paper-trading runs |
+| `GET /onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` | candles for backtests and runs; paged back with `before_timestamp` for long periods (up to 9,000 candles per backtest) |
 
 CoinGecko data is the core of the product: every backtest, every gallery ranking and every run's PnL is computed from it.
 Every view that shows it carries a "Data by CoinGecko API" attribution right next to the data, as the hackathon rules require, linked per the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
@@ -69,6 +74,8 @@ Every view that shows it carries a "Data by CoinGecko API" attribution right nex
 - The gallery reads all strategies and runs directly from the chain with `getProgramAccounts` on the Core program (filtered by name prefix). No database.
 - A run's start time is the block time of its mint transaction, read from the chain.
 - The trading pools themselves are Solana DEX pools (Raydium, Orca, Meteora, PumpSwap and others).
+- **Marketplace without a custom program.** A listed strategy has two Core plugins set at mint: `TransferDelegate` with the marketplace key as authority, and `Attributes` with `price_sol`. A sale is one transaction built by the server (`/api/market/buy`): a System Program transfer of the price from the buyer to the current holder, then a Core `transfer` of the NFT signed by the marketplace key as delegate. The server signs only its part; the buyer signs and sends it, so the payment and the transfer succeed or fail together. Core resets the delegate on transfer, so a sold strategy is no longer listed. The holder can remove a listing by revoking the delegate.
+- **Fees** (mint fee, listing fee, Pro Pass) are SOL transfers to the marketplace key inside the mint transaction. A Pro Pass is checked on-chain: the wallet must hold a `SlimePass:` asset whose mint transaction paid the pass price.
 
 ## Run locally
 
@@ -83,6 +90,7 @@ npm run dev                  # http://localhost:3000
 | `COINGECKO_API_KEY` | CoinGecko API key (server only) |
 | `COINGECKO_API_PLAN` | `demo` or `pro` |
 | `STRATEGY_SECRET` | server key that seals private strategies (any long random string). Keep it stable: changing it makes existing private strategies unreadable. If unset, a key is derived from `COINGECKO_API_KEY` |
+| `MARKET_SECRET` | optional; seed of the marketplace key (Transfer Delegate and fee address). Falls back to `STRATEGY_SECRET`, then to `COINGECKO_API_KEY`. Keep it stable: listed strategies point to this key |
 | `NEXT_PUBLIC_SOLANA_RPC` | optional, defaults to `https://api.devnet.solana.com` |
 
 To mint, switch your wallet to **devnet** and get free devnet SOL at https://faucet.solana.com.
@@ -90,6 +98,13 @@ To mint, switch your wallet to **devnet** and get free devnet SOL at https://fau
 Engine smoke test on live data: `npx tsx scripts/smoke-backtest.mts`.
 
 `.env.local` is git-ignored, and a pre-commit hook (`npm run check:secrets`) blocks commits that contain a key.
+
+## Roadmap
+
+- **Data agent paying with x402**: an agent that buys CoinGecko API calls per request with USDC on Solana (x402), so data costs are paid per backtest instead of by a subscription, and mint fees fund it directly.
+- **Real-money execution**: run a purchased strategy live through Jupiter swaps from the buyer's wallet, with the same rules as the paper run.
+- **API for buyers**: signals of a purchased strategy over an authenticated API, for use on the buyer's own site or bot.
+- Resale by buyers (listing price set by the current holder), creator royalties via the Core Royalties plugin, mainnet.
 
 ## Simulation rules
 

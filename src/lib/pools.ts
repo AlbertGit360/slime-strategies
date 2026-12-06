@@ -115,16 +115,38 @@ const TF_QUERY: Record<Timeframe, { tf: string; aggregate: number }> = {
   "1d": { tf: "day", aggregate: 1 },
 };
 
-/** Up to 1000 USD-priced candles of the pool's base token, oldest first. */
-export async function poolCandles(address: string, tf: Timeframe): Promise<Candle[]> {
+/** Most candles one backtest may load: 9 API calls of 1000. */
+export const MAX_CANDLES = 9000;
+
+/**
+ * USD-priced candles of the pool's base token, oldest first. Without `since`: the latest 1000.
+ * With `since` (unix seconds): pages back with before_timestamp until `since`, the pool's first
+ * candle or MAX_CANDLES, whichever comes first.
+ */
+export async function poolCandles(address: string, tf: Timeframe, since?: number): Promise<Candle[]> {
   "use cache";
   cacheLife("minutes");
   const q = TF_QUERY[tf];
-  const r = await cg<{ data?: { attributes?: { ohlcv_list?: Candle[] } } }>(
-    `/onchain/networks/solana/pools/${address}/ohlcv/${q.tf}`,
-    { aggregate: q.aggregate, limit: 1000, currency: "usd", token: "base" },
-  );
-  return (r.data?.attributes?.ohlcv_list ?? [])
-    .filter((c) => Array.isArray(c) && c.length >= 5 && c.every((x) => Number.isFinite(x)))
+  const all: Candle[] = [];
+  let before: number | undefined;
+  for (let page = 0; page < MAX_CANDLES / 1000; page++) {
+    const r = await cg<{ data?: { attributes?: { ohlcv_list?: Candle[] } } }>(`/onchain/networks/solana/pools/${address}/ohlcv/${q.tf}`, {
+      aggregate: q.aggregate,
+      limit: 1000,
+      currency: "usd",
+      token: "base",
+      before_timestamp: before,
+    });
+    const list = (r.data?.attributes?.ohlcv_list ?? []).filter((c) => Array.isArray(c) && c.length >= 5 && c.every((x) => Number.isFinite(x)));
+    all.push(...list);
+    if (since === undefined || list.length < 1000) break;
+    const oldest = Math.min(...list.map((c) => c[0]));
+    if (oldest <= since) break;
+    before = oldest;
+  }
+  const seen = new Set<number>();
+  return all
+    .filter((c) => (seen.has(c[0]) ? false : (seen.add(c[0]), true)))
+    .filter((c) => since === undefined || c[0] >= since)
     .sort((a, b) => a[0] - b[0]);
 }

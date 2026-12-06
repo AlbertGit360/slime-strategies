@@ -45,6 +45,7 @@ const card = (s: StrategyAsset) => ({
   private: s.private,
   creator: s.creator,
   owner: s.owner,
+  priceSol: s.listing?.priceSol ?? null,
 });
 
 export async function GET(req: Request) {
@@ -63,6 +64,7 @@ export async function GET(req: Request) {
   const byAddr = new Map(strategies.map((s) => [s.address, s]));
 
   const created = strategies.filter((s) => s.creator === wallet).slice(0, MAX);
+  // Purchased: strategies by other creators that this wallet holds now.
   const owned = strategies.filter((s) => s.owner === wallet && s.creator !== wallet).slice(0, MAX);
   const myRuns = runs.filter((r) => r.owner === wallet).slice(0, MAX);
 

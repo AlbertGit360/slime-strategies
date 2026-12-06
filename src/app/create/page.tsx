@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { majorPools, trendingPools } from "@/lib/pools";
+import { marketAuthority } from "@/lib/market/authority";
 import { Builder } from "./Builder";
 
 export default function CreatePage() {
@@ -21,5 +22,5 @@ export default function CreatePage() {
 async function BuilderWithPools() {
   const [major, trending] = await Promise.all([majorPools().catch(() => []), trendingPools().catch(() => [])]);
   const seen = new Set(major.map((p) => p.address));
-  return <Builder major={major} trending={trending.filter((p) => !seen.has(p.address))} />;
+  return <Builder major={major} trending={trending.filter((p) => !seen.has(p.address))} marketAuthority={marketAuthority()} />;
 }

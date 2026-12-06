@@ -1,7 +1,8 @@
 // Plain-language description of a strategy's rules, mirroring what engine.ts does.
 // For a private strategy the numbers are masked; the logic itself stays readable.
 import { START_CAPITAL } from "./engine";
-import type { Strategy } from "./types";
+import { conditionText } from "./custom";
+import { PERIOD_LABEL, type Strategy } from "./types";
 
 export interface RuleRow {
   label: string;
@@ -59,10 +60,29 @@ export function describeStrategy(s: Strategy, hidden = false): RuleRow[] {
         { label: "Exit", text: `Sell the whole position once its value after fees is ${v("tpPct", "%")} above its cost basis.` },
       );
       break;
+    case "custom": {
+      const c = s.custom!;
+      const join = (all: boolean) => (all ? " AND " : " OR ");
+      rows.push({
+        label: "Entry",
+        text: hidden
+          ? `Buy with 100% of capital when ${c.entry.length} sealed condition${c.entry.length > 1 ? "s" : ""} (${c.entryAll ? "all" : "any"}) hold.`
+          : `Buy with 100% of capital when ${c.entry.map(conditionText).join(join(c.entryAll))}.`,
+      });
+      const exits = [
+        ...(hidden ? (c.exit.length ? [`${c.exit.length} sealed exit condition${c.exit.length > 1 ? "s" : ""}`] : []) : c.exit.length ? [c.exit.map(conditionText).join(join(c.exitAll))] : []),
+        ...(hidden ? ["optional stop loss, take profit and trailing stop"] : []),
+        ...(!hidden && p.stopPct > 0 ? [`stop loss ${p.stopPct}% below entry`] : []),
+        ...(!hidden && p.tpPct > 0 ? [`take profit at +${p.tpPct}%`] : []),
+        ...(!hidden && p.trailPct > 0 ? [`trailing stop ${p.trailPct}%`] : []),
+      ];
+      rows.push({ label: "Exit", text: exits.length ? `Sell on the first of: ${exits.join("; ")}.` : "No exit rule: the position is held to the end." });
+      break;
+    }
   }
   rows.push({
     label: "Execution",
-    text: `Spot, long only, $${START_CAPITAL.toLocaleString("en-US")} paper capital. Signals on candle close, filled at the next candle's open. ${hidden ? "Fee + slippage per side is sealed" : `${s.feePct}% fee + slippage per side`}.`,
+    text: `Spot, long only, $${START_CAPITAL.toLocaleString("en-US")} paper capital. ${s.days ? `Tested on ${PERIOD_LABEL[s.days] === "Max" ? "all available history" : `the last ${PERIOD_LABEL[s.days]}`}. ` : ""}Signals on candle close, filled at the next candle's open. ${hidden ? "Fee + slippage per side is sealed" : `${s.feePct}% fee + slippage per side`}.`,
   });
   return rows;
 }

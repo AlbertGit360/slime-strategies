@@ -17,6 +17,7 @@ export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig
 export const strategyUri = (origin: string, code: string) => `${origin}/api/meta/s/${code}`;
 /** Private strategy: a public commitment to the rules plus the rules sealed with the server key. */
 export const privateStrategyUri = (origin: string, commit: string, sealed: string) => `${origin}/api/meta/p/${commit}.${sealed}`;
+export const passUri = (origin: string) => `${origin}/api/meta/pass`;
 export const runUri = (origin: string, strategyAsset: string) => `${origin}/api/meta/r/${strategyAsset}`;
 
 export type ParsedUri =

@@ -8,6 +8,8 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { templateById } from "@/lib/strategy/templates";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import type { TemplateId, Timeframe } from "@/lib/strategy/types";
+import { fmtSol } from "@/lib/market/config";
+import { DelistButton } from "@/components/DelistButton";
 
 interface Metrics {
   returnPct: number;
@@ -24,6 +26,7 @@ interface Card {
   private: boolean;
   creator: string;
   owner: string;
+  priceSol: number | null;
 }
 interface Data {
   wallet: string;
@@ -40,7 +43,7 @@ interface Data {
   }[];
 }
 
-type Tab = "created" | "runs" | "owned";
+type Tab = "created" | "listed" | "runs" | "owned";
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
 const tone = (n: number) => (n > 0 ? "text-emerald-400" : n < 0 ? "text-rose-400" : "");
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -117,15 +120,18 @@ export function MyWallet() {
       </div>
     );
 
+  const listed = data ? [...data.created, ...data.owned].filter((s) => s.owner === addr && s.priceSol !== null) : [];
   const counts: Record<Tab, number | undefined> = {
     created: data?.created.length,
+    listed: data ? listed.length : undefined,
     runs: data?.runs.length,
     owned: data?.owned.length,
   };
   const tabs: [Tab, string][] = [
     ["created", "Created"],
+    ["listed", "Listed"],
     ["runs", "Runs"],
-    ["owned", "Owned"],
+    ["owned", "Purchased"],
   ];
 
   return (
@@ -156,10 +162,12 @@ export function MyWallet() {
 
       {data && tab !== "runs" && (
         <StrategyTable
-          rows={tab === "created" ? data.created : data.owned}
+          rows={tab === "created" ? data.created : tab === "listed" ? listed : data.owned}
           wallet={addr}
           empty={
-            tab === "created" ? (
+            tab === "listed" ? (
+              "Nothing for sale. Set a price when you mint a strategy to list it on the marketplace."
+            ) : tab === "created" ? (
               <>
                 You have not published a strategy yet.{" "}
                 <Link href="/create" className="underline">
@@ -168,7 +176,13 @@ export function MyWallet() {
                 .
               </>
             ) : (
-              "No strategies by other creators in this wallet. Strategy NFTs you receive or buy appear here."
+              <>
+                No purchased strategies yet. Browse the{" "}
+                <Link href="/market" className="underline">
+                  marketplace
+                </Link>
+                .
+              </>
             )
           }
         />
@@ -234,6 +248,7 @@ function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet:
             <th>Strategy</th>
             <th>Market</th>
             <th>Holder</th>
+            <th className="text-right">Sale</th>
             <th className="text-right">Return</th>
             <th className="text-right">Win rate</th>
             <th className="text-right">Max DD</th>
@@ -261,6 +276,16 @@ function StrategyTable({ rows, wallet, empty }: { rows: Data["created"]; wallet:
                 <div className="text-xs text-zinc-500">{s.tf}</div>
               </td>
               <td className="text-zinc-400">{s.owner === wallet ? "you" : short(s.owner)}</td>
+              <td className="text-right">
+                {s.priceSol !== null ? (
+                  <div className="space-y-1">
+                    <div className="font-mono text-zinc-200">{fmtSol(s.priceSol)}</div>
+                    <DelistButton asset={s.address} owner={s.owner} />
+                  </div>
+                ) : (
+                  <span className="text-xs text-zinc-500">—</span>
+                )}
+              </td>
               <MetricCells m={s.m} />
             </tr>
           ))}

@@ -8,6 +8,7 @@
 // - Every fill pays feePct (pool fee + slippage) on its side.
 
 import { ema, rsi } from "./indicators";
+import { compileGroup } from "./custom";
 import type { BacktestResult, Candle, Strategy, Trade } from "./types";
 
 export const START_CAPITAL = 1000;
@@ -72,6 +73,9 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
   const emaLine = s.template === "dip" ? ema(closes, p.emaLen) : [];
   const rsiLine = s.template === "dip" ? rsi(closes, p.rsiLen) : [];
 
+  const customEntry = s.template === "custom" ? compileGroup(s.custom!.entry, s.custom!.entryAll, candles) : null;
+  const customExit = s.template === "custom" ? compileGroup(s.custom!.exit, s.custom!.exitAll, candles) : null;
+
   // Breakout / dip state
   let peak = 0;
   let entry = 0;
@@ -128,6 +132,18 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
           if (close > e && r < p.rsiBuy) pending = { side: "buy", reason: `RSI ${r.toFixed(0)} in uptrend` };
         } else if (r > p.rsiSell) pending = { side: "sell", reason: `RSI ${r.toFixed(0)}` };
         else if (close <= entry * (1 - p.stopPct / 100)) pending = { side: "sell", reason: "stop loss" };
+        break;
+      }
+      case "custom": {
+        if (b.qty === 0) {
+          if (customEntry!(i)) pending = { side: "buy", reason: "entry rules" };
+        } else {
+          peak = Math.max(peak, high);
+          if (p.tpPct > 0 && close >= entry * (1 + p.tpPct / 100)) pending = { side: "sell", reason: "take profit" };
+          else if (p.stopPct > 0 && close <= entry * (1 - p.stopPct / 100)) pending = { side: "sell", reason: "stop loss" };
+          else if (p.trailPct > 0 && close <= peak * (1 - p.trailPct / 100)) pending = { side: "sell", reason: "trailing stop" };
+          else if (customExit!(i)) pending = { side: "sell", reason: "exit rules" };
+        }
         break;
       }
       case "dca": {

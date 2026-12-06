@@ -13,6 +13,10 @@ import { RevealButton } from "@/components/RevealButton";
 import { TradeList } from "@/components/TradeList";
 import { RunButton } from "@/components/RunButton";
 import { YouBadge } from "@/components/YouBadge";
+import { BuyButton } from "@/components/BuyButton";
+import { DelistButton } from "@/components/DelistButton";
+import { fmtSol } from "@/lib/market/config";
+import { PERIOD_LABEL } from "@/lib/strategy/types";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export default function StrategyPage(props: PageProps<"/s/[address]">) {
@@ -61,6 +65,7 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
             <div className="flex flex-wrap gap-x-4 text-sm text-zinc-400">
               <span>{market}</span>
               <span>{s.tf} candles</span>
+              <span>{s.days ? `${PERIOD_LABEL[s.days]} backtest` : "last 1000 candles"}</span>
               {sim && <span className="font-mono">{fmtPrice(sim.pool.priceUsd)}</span>}
               {sim && <span>liquidity {fmtUsd(sim.pool.liquidityUsd)}</span>}
             </div>
@@ -73,7 +78,21 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
             </div>
           </div>
         </div>
-        <RunButton strategy={address} name={s.name} />
+        <div className="w-full max-w-xs space-y-3">
+          {asset.listing ? (
+            <div className="panel space-y-2">
+              <div className="flex items-baseline justify-between">
+                <span className="label">For sale</span>
+                <span className="font-mono text-lg">{fmtSol(asset.listing.priceSol)}</span>
+              </div>
+              <BuyButton asset={address} priceSol={asset.listing.priceSol} owner={asset.owner} />
+              <div className="text-right">
+                <DelistButton asset={address} owner={asset.owner} />
+              </div>
+            </div>
+          ) : null}
+          <RunButton strategy={address} name={s.name} />
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

@@ -28,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100">
                 Leaderboard
               </Link>
+              <Link href="/market" className="text-sm text-zinc-400 hover:text-zinc-100">
+                Marketplace
+              </Link>
               <Link href="/create" className="text-sm text-zinc-400 hover:text-zinc-100">
                 Create
               </Link>

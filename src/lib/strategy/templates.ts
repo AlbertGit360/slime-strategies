@@ -60,6 +60,16 @@ export const TEMPLATES: Template[] = [
       { key: "tpPct", label: "Sell all at profit %", min: 1, max: 500, step: 1, def: 25 },
     ],
   },
+  {
+    id: "custom",
+    title: "Custom",
+    summary: "Your own rules: combine RSI, moving averages, crosses, breakouts, volume and price change with AND / OR.",
+    params: [
+      { key: "stopPct", label: "Stop loss % (0 = off)", min: 0, max: 80, step: 0.5, def: 10 },
+      { key: "tpPct", label: "Take profit % (0 = off)", min: 0, max: 500, step: 1, def: 25 },
+      { key: "trailPct", label: "Trailing stop % (0 = off)", min: 0, max: 60, step: 0.5, def: 0 },
+    ],
+  },
 ];
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);

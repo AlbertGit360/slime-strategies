@@ -17,6 +17,11 @@ const ART: Record<TemplateId, { title: string; path: string; extra?: string }> =
     path: "M40 180 L80 220 L110 170 L150 230 L190 160 L230 215 L270 175 L310 225 L360 185",
     extra: [150, 175, 200, 225].map((y) => `<line x1="40" y1="${y}" x2="360" y2="${y}" stroke="#3f3f46" stroke-dasharray="4 6"/>`).join(""),
   },
+  custom: {
+    title: "CUSTOM",
+    path: "M40 240 L80 225 L110 245 L150 215 L180 230 L220 190 L250 205 L290 160 L320 175 L360 120",
+    extra: [150, 220, 290].map((x) => `<circle cx="${x}" cy="${x === 150 ? 215 : x === 220 ? 190 : 160}" r="5" fill="#14F195"/>`).join(""),
+  },
   dca: {
     title: "DCA",
     path: "M40 200 L80 230 L120 215 L160 245 L200 225 L240 240 L280 200 L320 160 L360 130",
@@ -24,8 +29,15 @@ const ART: Record<TemplateId, { title: string; path: string; extra?: string }> =
   },
 };
 
-export function slimeSvg(template: TemplateId, run = false): string {
-  const a = ART[template] ?? ART.grid;
+export function slimeSvg(template: TemplateId | "pass", run = false): string {
+  const a =
+    template === "pass"
+      ? {
+          title: "PRO PASS",
+          path: "M40 250 L100 250 L140 210 L200 230 L260 170 L310 180 L360 110",
+          extra: '<text x="40" y="200" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#a1a1aa">FULL SETTINGS SEARCH</text>',
+        }
+      : (ART[template] ?? ART.grid);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
 <defs>
 <linearGradient id="sol" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="360" y2="0"><stop offset="0" stop-color="#9945FF"/><stop offset="0.5" stop-color="#7B7BF6"/><stop offset="1" stop-color="#14F195"/></linearGradient>
@@ -37,7 +49,7 @@ export function slimeSvg(template: TemplateId, run = false): string {
 <rect x="40" y="44" width="12" height="12" rx="2" fill="url(#solbox)"/>
 <text x="62" y="55" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e4e4e7">Slime Strategies</text>
 <text x="40" y="110" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="1" fill="#fafafa">${a.title}</text>
-<text x="40" y="134" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#71717a">${run ? "PAPER-TRADING RUN" : "STRATEGY"} · SOLANA</text>
+<text x="40" y="134" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#71717a">${template === "pass" ? "MEMBERSHIP" : run ? "PAPER-TRADING RUN" : "STRATEGY"} · SOLANA</text>
 ${a.extra ?? ""}
 <path d="${a.path} L360 300 L40 300 Z" fill="url(#fill)"/>
 <path d="${a.path}" fill="none" stroke="url(#sol)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>

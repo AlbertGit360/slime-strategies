@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Verifiable track records for Solana trading strategies.</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">A marketplace of trading strategies with verifiable track records.</h1>
         <p className="max-w-2xl text-zinc-400">
           Every strategy is a Metaplex Core NFT for a long-tail Solana pool, backtested on CoinGecko onchain candles. Publish the
           rules openly or keep them private behind an on-chain commitment, and let anyone start a paper-trading run that is
@@ -21,9 +21,9 @@ export default function Home() {
           <Link href="/create" className="btn">
             Create a strategy
           </Link>
-          <a href="#leaderboard" className="btn-ghost">
-            View leaderboard
-          </a>
+          <Link href="/market" className="btn-ghost">
+            Browse marketplace
+          </Link>
         </div>
       </section>
       <section id="leaderboard" className="space-y-3">

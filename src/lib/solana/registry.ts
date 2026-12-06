@@ -6,6 +6,8 @@ import { fetchAsset, getAssetV1GpaBuilder, Key, mplCore } from "@metaplex-founda
 import { Connection, PublicKey } from "@solana/web3.js";
 import { decodeStrategy } from "../strategy/codec";
 import { unseal } from "../strategy/sealed";
+import { marketAuthority } from "../market/authority";
+import { PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
 import type { Strategy } from "../strategy/types";
 import { NAME_OFFSET, parseUri, type ParsedUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
 
@@ -21,6 +23,8 @@ export interface StrategyAsset {
   /** Private: only a commitment to the rules is public, the rules are sealed. */
   private: boolean;
   commit: string | null;
+  /** For sale on the marketplace: the marketplace key is its Transfer Delegate and it has a price. */
+  listing: { priceSol: number } | null;
 }
 
 export interface RunAsset {
@@ -30,7 +34,24 @@ export interface RunAsset {
   name: string;
 }
 
-function toStrategy(a: { publicKey: string; owner: string; name: string; uri: string; updateAuthority: { address?: string } }): StrategyAsset | null {
+type CoreAsset = {
+  publicKey: string;
+  owner: string;
+  name: string;
+  uri: string;
+  updateAuthority: { address?: string };
+  transferDelegate?: { authority: { type: string; address?: string } };
+  attributes?: { attributeList: { key: string; value: string }[] };
+};
+
+function listingOf(a: CoreAsset): StrategyAsset["listing"] {
+  const d = a.transferDelegate?.authority;
+  if (d?.type !== "Address" || d.address?.toString() !== marketAuthority()) return null;
+  const price = Number(a.attributes?.attributeList.find((x) => x.key === "price_sol")?.value);
+  return Number.isFinite(price) && price > 0 ? { priceSol: price } : null;
+}
+
+function toStrategy(a: CoreAsset): StrategyAsset | null {
   if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
   const u = parseUri(a.uri);
   if (!u || u.kind === "r") return null;
@@ -44,6 +65,7 @@ function toStrategy(a: { publicKey: string; owner: string; name: string; uri: st
       code,
       private: u.kind === "p",
       commit: u.kind === "p" ? u.commit : null,
+      listing: listingOf(a),
     };
   } catch {
     return null; // not our format, or sealed with another key
@@ -68,7 +90,7 @@ export async function listStrategies(): Promise<StrategyAsset[]> {
   "use cache";
   cacheLife("seconds");
   const assets = await byPrefix(STRATEGY_PREFIX);
-  return assets.map((a) => toStrategy(a)).filter((x): x is StrategyAsset => x !== null);
+  return assets.map((a) => toStrategy(a as unknown as CoreAsset)).filter((x): x is StrategyAsset => x !== null);
 }
 
 export async function listRuns(): Promise<RunAsset[]> {
@@ -80,7 +102,7 @@ export async function listRuns(): Promise<RunAsset[]> {
 
 export async function getStrategy(address: string): Promise<StrategyAsset | null> {
   try {
-    return toStrategy(await fetchAsset(umi(), publicKey(address)));
+    return toStrategy((await fetchAsset(umi(), publicKey(address))) as unknown as CoreAsset);
   } catch {
     return null;
   }
@@ -123,4 +145,28 @@ export async function mintTime(address: string): Promise<{ time: number; signatu
   // Throw (not cached) rather than cache a missing answer for days.
   if (!oldest?.blockTime) throw new Error("mint transaction not found yet");
   return { time: oldest.blockTime, signature: oldest.signature };
+}
+
+/**
+ * Does this wallet hold a Pro Pass whose mint transaction paid the pass price to the treasury?
+ * Anyone can mint an asset with the pass name, so the payment is checked on-chain.
+ */
+export async function hasProPass(wallet: string): Promise<boolean> {
+  "use cache";
+  cacheLife("minutes");
+  const passes = (await byPrefix(PASS_PREFIX)).filter((a) => a.owner.toString() === wallet);
+  const conn = new Connection(SOLANA_RPC, "confirmed");
+  for (const p of passes) {
+    try {
+      const { signature } = await mintTime(p.publicKey.toString());
+      const tx = await conn.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+      if (!tx?.meta || tx.meta.err) continue;
+      const keys = tx.transaction.message.getAccountKeys().staticAccountKeys.map((k) => k.toBase58());
+      const i = keys.indexOf(marketAuthority());
+      if (i >= 0 && tx.meta.postBalances[i] - tx.meta.preBalances[i] >= Math.round(PASS_PRICE_SOL * 1e9) - 1) return true;
+    } catch {
+      // not confirmed yet or RPC hiccup: try the next pass
+    }
+  }
+  return false;
 }
