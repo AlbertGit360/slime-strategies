@@ -15,12 +15,13 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon on Solana (December 
    - **Trend dip**: in an uptrend (price above EMA), buy RSI dips, sell when RSI recovers or on a stop.
    - **Grid**: buy levels below the start price, sell each filled level one step higher.
    - **DCA**: buy a slice every N bars, sell all at a profit target.
-2. **Backtest**: up to 1000 candles (15m / 1h / 4h / 1d) of the pool from CoinGecko, with fees and slippage. Shows trades on the chart, the equity curve, return vs buy & hold, max drawdown, win rate.
-3. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet, **public** or **private**:
+2. **Find best settings**: one click tests about 900 settings (every strategy type × timeframe × parameter grid) on the pool's CoinGecko candles and lists the best by leaderboard score; click one to apply it.
+3. **Backtest**: up to 1000 candles (15m / 1h / 4h / 1d) of the pool from CoinGecko, with fees and slippage. Shows trades on the chart, the equity curve, return vs buy & hold, max drawdown, win rate.
+4. **Publish**: mint the strategy as a Metaplex Core NFT from your wallet, **public** or **private**:
    - **Public**: the rules are encoded in the NFT's metadata URI, so they are on-chain and anyone can re-run the backtest.
    - **Private**: a *verifiable track record without giving the strategy away*. Only a sha256 commitment to the rules (plus the rules sealed with a server key) goes on-chain. The server still backtests and runs the strategy, so its results are public; only the current holder of the NFT can reveal the rules, by signing a message with their wallet. The browser then recomputes `sha256(salt ‖ rules)` and checks it against the commitment minted on-chain, which proves the track record was built with exactly these rules.
-4. **Leaderboard** (`/`): every published strategy, found on-chain, ranked by its backtest.
-5. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
+5. **Leaderboard** (`/`): every published strategy, found on-chain, ranked by its backtest.
+6. **Run** (`/s/<strategy>` → `/r/<run>`): mint a run NFT of any strategy. The run paper-trades from the block time of its mint transaction on live CoinGecko candles, so its result is verifiable by anyone.
 
 ## Strategy page and leaderboard
 
@@ -35,7 +36,7 @@ Everything in this repository was written in the hackathon window (see the commi
 
 - **Dec 3–4**: strategy engine (4 templates), CoinGecko onchain OHLCV backtests, Metaplex Core strategy and run NFTs on devnet, on-chain gallery, paper-trading runs from the mint block time.
 - **Dec 5**: private strategies (commit + sealed rules + holder-only reveal with wallet signature), performance panel (win rate, return, APR, drawdown, trades), leaderboard.
-- **Dec 6**: plain-language strategy description on every strategy and run page and in the NFT metadata, neutral trading-terminal design, NFT metadata readable by Solana Explorer (CORS).
+- **Dec 6**: plain-language strategy description on every strategy and run page and in the NFT metadata, neutral trading-terminal design, NFT metadata readable by Solana Explorer (CORS). Major pools first in the pool picker, thin trending pools filtered out; "Find best settings" parameter search.
 
 ## Screenshots
 
@@ -51,7 +52,8 @@ All calls go through the server (`src/lib/coingecko.ts`), the key never reaches 
 
 | Endpoint | Used for |
 |---|---|
-| `GET /onchain/networks/solana/trending_pools` | pool picker on the Create page |
+| `GET /onchain/networks/solana/pools?sort=h24_volume_usd_desc` | major pools (SOL/USDC, SOL/USDT, …) at the top of the pool picker, filtered by liquidity |
+| `GET /onchain/networks/solana/trending_pools` | trending long-tail pools in the pool picker, thin pools filtered out |
 | `GET /onchain/networks/solana/pools/{address}` | pool name, DEX, price, liquidity |
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` | candles for backtests and for paper-trading runs |
 

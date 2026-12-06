@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { trendingPools } from "@/lib/pools";
+import { majorPools, trendingPools } from "@/lib/pools";
 import { Builder } from "./Builder";
 
 export default function CreatePage() {
@@ -11,7 +11,7 @@ export default function CreatePage() {
           Pick a Solana pool, choose a strategy type and tune its rules. Backtest on CoinGecko candles, then publish it as an NFT.
         </p>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">Loading trending Solana pools from CoinGecko…</p>}>
+      <Suspense fallback={<p className="text-zinc-500">Loading Solana pools from CoinGecko…</p>}>
         <BuilderWithPools />
       </Suspense>
     </div>
@@ -19,6 +19,7 @@ export default function CreatePage() {
 }
 
 async function BuilderWithPools() {
-  const pools = await trendingPools().catch(() => []);
-  return <Builder pools={pools} />;
+  const [major, trending] = await Promise.all([majorPools().catch(() => []), trendingPools().catch(() => [])]);
+  const seen = new Set(major.map((p) => p.address));
+  return <Builder major={major} trending={trending.filter((p) => !seen.has(p.address))} />;
 }

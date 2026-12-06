@@ -21,7 +21,23 @@ interface Sim {
   result: BacktestResult;
 }
 
-export function Builder({ pools }: { pools: PoolInfo[] }) {
+interface Tuned {
+  template: TemplateId;
+  tf: Timeframe;
+  params: Record<string, number>;
+  returnPct: number;
+  holdPct: number;
+  winRatePct: number | null;
+  maxDrawdownPct: number;
+  closedTrades: number;
+  aprPct: number | null;
+  days: number;
+}
+
+const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
+
+export function Builder({ major, trending }: { major: PoolInfo[]; trending: PoolInfo[] }) {
+  const pools = useMemo(() => [...major, ...trending], [major, trending]);
   const router = useRouter();
   const wallet = useWallet();
   const [pool, setPool] = useState(pools[0]?.address ?? "");
@@ -34,7 +50,8 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
   const [isPrivate, setIsPrivate] = useState(false);
   const [sim, setSim] = useState<Sim | null>(null);
   const [simCode, setSimCode] = useState("");
-  const [busy, setBusy] = useState<"" | "test" | "mint">("");
+  const [busy, setBusy] = useState<"" | "test" | "mint" | "tune">("");
+  const [tuned, setTuned] = useState<{ pool: string; tested: number; results: Tuned[] } | null>(null);
   const [error, setError] = useState("");
 
   const t = templateById(template)!;
@@ -51,21 +68,45 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
     setSim(null);
   }
 
-  async function runBacktest() {
-    if (!code) return setError("Enter a valid Solana pool address.");
+  async function runBacktest(c = code) {
+    if (!c) return setError("Enter a valid Solana pool address.");
     setBusy("test");
     setError("");
     try {
-      const r = await fetch(`/api/backtest?code=${code}`);
+      const r = await fetch(`/api/backtest?code=${c}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Backtest failed");
       setSim(j);
-      setSimCode(code);
+      setSimCode(c);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy("");
     }
+  }
+
+  async function findBest() {
+    if (!isPoolAddress(poolAddr)) return setError("Enter a valid Solana pool address.");
+    setBusy("tune");
+    setError("");
+    setTuned(null);
+    try {
+      const r = await fetch(`/api/tune?pool=${poolAddr}&fee=${feePct}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Search failed");
+      setTuned({ pool: poolAddr, tested: j.tested, results: j.results });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function apply(x: Tuned) {
+    setTemplate(x.template);
+    setTf(x.tf);
+    setParams(x.params);
+    void runBacktest(encodeStrategy({ v: 1, name, template: x.template, pool: poolAddr, tf: x.tf, feePct, params: x.params }));
   }
 
   async function publish() {
@@ -88,11 +129,22 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
         <div className="card space-y-2">
           <div className="text-sm font-medium text-zinc-200">1. Pool</div>
           <select className="input" value={pool} onChange={(e) => (setPool(e.target.value), setCustom(""), setSim(null))}>
-            {pools.map((p) => (
-              <option key={p.address} value={p.address}>
-                {p.name} · {p.dex} · vol {fmtUsd(p.volume24h)}
-              </option>
-            ))}
+            {(
+              [
+                ["Major pools · by liquidity", major],
+                ["Trending long tail · liquidity over $150K", trending],
+              ] as const
+            ).map(([label, list]) =>
+              list.length ? (
+                <optgroup key={label} label={label}>
+                  {list.map((p) => (
+                    <option key={p.address} value={p.address}>
+                      {p.name} · {p.dex} · liq {fmtUsd(p.liquidityUsd)} · vol {fmtUsd(p.volume24h)}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null,
+            )}
           </select>
           <input
             className="input font-mono text-xs"
@@ -101,9 +153,52 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
             onChange={(e) => (setCustom(e.target.value), setSim(null))}
           />
           <div className="flex justify-between text-xs text-zinc-500">
-            <span>Trending Solana pools right now.</span>
+            <span>Major and trending Solana pools.</span>
             <CoinGeckoAttribution />
           </div>
+        </div>
+
+        <div className="card space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-medium text-zinc-200">Find best settings</div>
+            <button className="btn-ghost px-3 py-1 text-xs" onClick={findBest} disabled={busy !== ""}>
+              {busy === "tune" ? "Searching…" : "Search"}
+            </button>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Tests every strategy type on all timeframes of this pool (about 900 settings) on CoinGecko candles and lists the best.
+            Past results only, not a forecast.
+          </p>
+          {tuned && tuned.pool === poolAddr && (
+            <div className="space-y-1.5">
+              {tuned.results.length ? (
+                tuned.results.map((x, i) => (
+                  <button
+                    key={i}
+                    onClick={() => apply(x)}
+                    disabled={busy !== ""}
+                    className="flex w-full items-center justify-between rounded-md border border-zinc-800 px-2.5 py-1.5 text-left text-xs hover:border-zinc-500"
+                  >
+                    <span>
+                      <span className="text-zinc-200">{templateById(x.template)!.title}</span> <span className="text-zinc-500">· {x.tf}</span>
+                      <br />
+                      <span className="text-zinc-500">
+                        win {x.winRatePct?.toFixed(0) ?? "—"}% · DD -{x.maxDrawdownPct.toFixed(0)}% · {x.closedTrades} trades
+                      </span>
+                    </span>
+                    <span className="text-right font-mono">
+                      <span className={x.returnPct >= 0 ? "text-emerald-400" : "text-rose-400"}>{pct(x.returnPct)}</span>
+                      <br />
+                      <span className="text-zinc-500">hold {pct(x.holdPct)}</span>
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="text-xs text-zinc-500">No setting made 3+ closed trades on this pool.</p>
+              )}
+              <p className="text-[11px] text-zinc-500">{tuned.tested} settings tested. Click one to apply it and backtest.</p>
+            </div>
+          )}
         </div>
 
         <div className="card space-y-2">
@@ -158,7 +253,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
             </div>
             <input type="range" className="w-full accent-zinc-200" min={0} max={3} step={0.05} value={feePct} onChange={(e) => setFeePct(Number(e.target.value))} />
           </label>
-          <button className="btn w-full" onClick={runBacktest} disabled={busy !== ""}>
+          <button className="btn w-full" onClick={() => runBacktest()} disabled={busy !== ""}>
             {busy === "test" ? "Backtesting…" : "Backtest on CoinGecko data"}
           </button>
         </div>

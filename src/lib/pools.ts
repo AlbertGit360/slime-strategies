@@ -59,15 +59,43 @@ function toPool(p: JsonApiPool, included: JsonApiIncluded[] = []): PoolInfo {
   };
 }
 
-/** Trending Solana pools: the long tail people are trading right now. */
+type PoolList = { data: JsonApiPool[]; included?: JsonApiIncluded[] };
+const INCLUDE = "base_token,quote_token,dex";
+
+/** One pool per pair name (the deepest one), so the list has no near-duplicates. */
+function dedupe(pools: PoolInfo[]): PoolInfo[] {
+  const best = new Map<string, PoolInfo>();
+  for (const p of pools) {
+    const k = p.name.toUpperCase();
+    const cur = best.get(k);
+    if (!cur || p.liquidityUsd > cur.liquidityUsd) best.set(k, p);
+  }
+  return [...best.values()];
+}
+
+/** Major Solana pools: the deepest, most traded markets (SOL/USDC, SOL/USDT, JUP, BONK, ...). */
+export async function majorPools(): Promise<PoolInfo[]> {
+  "use cache";
+  cacheLife("minutes");
+  const pages = await Promise.all(
+    [1, 2].map((page) =>
+      cg<PoolList>("/onchain/networks/solana/pools", { include: INCLUDE, sort: "h24_volume_usd_desc", page }).catch(() => null),
+    ),
+  );
+  const all = pages.flatMap((r) => (r ? r.data.map((p) => toPool(p, r.included)) : []));
+  return dedupe(all.filter((p) => p.liquidityUsd >= 1_000_000 && p.volume24h >= 1_000_000))
+    .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
+    .slice(0, 20);
+}
+
+/** Trending Solana pools: the long tail people are trading right now, without the thinnest ones. */
 export async function trendingPools(): Promise<PoolInfo[]> {
   "use cache";
   cacheLife("minutes");
-  const r = await cg<{ data: JsonApiPool[]; included?: JsonApiIncluded[] }>(
-    "/onchain/networks/solana/trending_pools",
-    { include: "base_token,quote_token,dex", duration: "24h" },
-  );
-  return r.data.map((p) => toPool(p, r.included));
+  const r = await cg<PoolList>("/onchain/networks/solana/trending_pools", { include: INCLUDE, duration: "24h" });
+  return dedupe(r.data.map((p) => toPool(p, r.included)))
+    .filter((p) => p.liquidityUsd >= 150_000 && p.volume24h >= 250_000)
+    .sort((a, b) => b.volume24h - a.volume24h);
 }
 
 export async function poolInfo(address: string): Promise<PoolInfo> {
