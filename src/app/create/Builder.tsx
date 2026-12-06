@@ -12,6 +12,7 @@ import { TradeList } from "@/components/TradeList";
 import { PriceChart } from "@/components/PriceChart";
 import { fmtPrice, fmtUsd } from "@/components/Stats";
 import { StatCard } from "@/components/StatCard";
+import { StrategyRules } from "@/components/StrategyRules";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 interface Sim {
@@ -69,7 +70,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
 
   async function publish() {
     if (!wallet.connected) return setError("Connect a Solana wallet (devnet) to publish.");
-    if (!name.trim()) return setError("Give your slime a name.");
+    if (!name.trim()) return setError("Give your strategy a name.");
     setBusy("mint");
     setError("");
     try {
@@ -85,7 +86,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <div className="space-y-4">
         <div className="card space-y-2">
-          <div className="text-sm font-semibold">1. Pool</div>
+          <div className="text-sm font-medium text-zinc-200">1. Pool</div>
           <select className="input" value={pool} onChange={(e) => (setPool(e.target.value), setCustom(""), setSim(null))}>
             {pools.map((p) => (
               <option key={p.address} value={p.address}>
@@ -99,32 +100,32 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
             value={custom}
             onChange={(e) => (setCustom(e.target.value), setSim(null))}
           />
-          <div className="flex justify-between text-xs opacity-60">
+          <div className="flex justify-between text-xs text-zinc-500">
             <span>Trending Solana pools right now.</span>
             <CoinGeckoAttribution />
           </div>
         </div>
 
         <div className="card space-y-2">
-          <div className="text-sm font-semibold">2. Slime</div>
+          <div className="text-sm font-medium text-zinc-200">2. Strategy type</div>
           <div className="grid grid-cols-2 gap-2">
             {TEMPLATES.map((x) => (
               <button
                 key={x.id}
                 onClick={() => pickTemplate(x.id)}
-                className={`rounded-lg border p-2 text-left text-sm ${x.id === template ? "border-violet-400 bg-violet-500/10" : "border-white/10"}`}
+                className={`rounded-md border p-2 text-left text-sm ${x.id === template ? "border-zinc-300 bg-zinc-800/60 text-zinc-100" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}
               >
                 <div>
-                  {x.emoji} {x.title}
+                  {x.title}
                 </div>
               </button>
             ))}
           </div>
-          <p className="text-xs opacity-70">{t.summary}</p>
+          <p className="text-xs text-zinc-400">{t.summary}</p>
         </div>
 
         <div className="card space-y-3">
-          <div className="text-sm font-semibold">3. Rules</div>
+          <div className="text-sm font-medium text-zinc-200">3. Rules</div>
           <label className="block text-xs">
             Timeframe
             <select className="input mt-1" value={tf} onChange={(e) => (setTf(e.target.value as Timeframe), setSim(null))}>
@@ -141,7 +142,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
               </div>
               <input
                 type="range"
-                className="w-full accent-violet-400"
+                className="w-full accent-zinc-200"
                 min={p.min}
                 max={p.max}
                 step={p.step}
@@ -155,7 +156,7 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
               <span>Fee + slippage per trade %</span>
               <span className="font-mono">{feePct}</span>
             </div>
-            <input type="range" className="w-full accent-violet-400" min={0} max={3} step={0.05} value={feePct} onChange={(e) => setFeePct(Number(e.target.value))} />
+            <input type="range" className="w-full accent-zinc-200" min={0} max={3} step={0.05} value={feePct} onChange={(e) => setFeePct(Number(e.target.value))} />
           </label>
           <button className="btn w-full" onClick={runBacktest} disabled={busy !== ""}>
             {busy === "test" ? "Backtesting…" : "Backtest on CoinGecko data"}
@@ -163,30 +164,30 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
         </div>
 
         <div className="card space-y-2">
-          <div className="text-sm font-semibold">4. Publish as NFT</div>
-          <input className="input" maxLength={24} placeholder="Name your slime" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="text-sm font-medium text-zinc-200">4. Publish as NFT</div>
+          <input className="input" maxLength={24} placeholder="Strategy name" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                [false, "🌐 Public", "Rules on-chain, anyone can copy them."],
-                [true, "🔒 Private", "Only a hash of the rules on-chain. You can reveal them."],
+                [false, "Public", "Rules on-chain, anyone can copy them."],
+                [true, "Private", "Only a hash of the rules on-chain. You can reveal them."],
               ] as const
             ).map(([v, title, hint]) => (
               <button
                 key={title}
                 type="button"
                 onClick={() => setIsPrivate(v)}
-                className={`rounded-lg border p-2 text-left ${isPrivate === v ? "border-violet-400 bg-violet-500/10" : "border-white/10"}`}
+                className={`rounded-md border p-2 text-left ${isPrivate === v ? "border-zinc-300 bg-zinc-800/60" : "border-zinc-800 hover:border-zinc-600"}`}
               >
                 <div className="text-sm">{title}</div>
-                <div className="text-[11px] opacity-60">{hint}</div>
+                <div className="text-[11px] text-zinc-500">{hint}</div>
               </button>
             ))}
           </div>
           <button className="btn w-full" onClick={publish} disabled={busy !== "" || !sim || simCode !== code}>
             {busy === "mint" ? "Confirm in your wallet…" : "Mint strategy NFT (devnet)"}
           </button>
-          <p className="text-xs opacity-60">
+          <p className="text-xs text-zinc-500">
             {sim && simCode === code
               ? isPrivate
                 ? "Mints a Metaplex Core NFT on Solana devnet with a sha256 commitment to the rules. The rules are sealed; the backtest and every run stay public, so the track record is verifiable without giving the strategy away."
@@ -198,30 +199,34 @@ export function Builder({ pools }: { pools: PoolInfo[] }) {
       </div>
 
       <div className="space-y-4">
+        <StrategyRules
+          s={strategy}
+          market={sim && simCode === code ? `${sim.pool.name} on ${sim.pool.dex}` : (pools.find((x) => x.address === poolAddr)?.name ?? "Custom pool")}
+        />
         {sim ? (
           <>
             <div className="card flex flex-wrap items-center gap-x-6 gap-y-1">
-              <div className="font-semibold">{sim.pool.name}</div>
-              <div className="text-sm opacity-70">{sim.pool.dex}</div>
+              <div className="font-medium">{sim.pool.name}</div>
+              <div className="text-sm text-zinc-400">{sim.pool.dex}</div>
               <div className="font-mono text-sm">{fmtPrice(sim.pool.priceUsd)}</div>
-              <div className="text-sm opacity-70">liquidity {fmtUsd(sim.pool.liquidityUsd)}</div>
-              <div className="text-sm opacity-70">
+              <div className="text-sm text-zinc-400">liquidity {fmtUsd(sim.pool.liquidityUsd)}</div>
+              <div className="text-sm text-zinc-400">
                 {new Date(sim.result.from * 1000).toLocaleDateString()} – {new Date(sim.result.to * 1000).toLocaleDateString()} · {sim.result.bars} bars
               </div>
             </div>
-            <StatCard r={sim.result} label="Backtest on CoinGecko candles" />
+            <StatCard r={sim.result} label="Backtest" />
             <div className="card">
               <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} />
-              <div className="mt-2 flex justify-between text-xs opacity-60">
-                <span>Candles: price in USD. Purple line: strategy equity from $1,000.</span>
+              <div className="mt-2 flex justify-between text-xs text-zinc-500">
+                <span>Candles: price in USD. Lower pane: strategy equity from $1,000.</span>
                 <CoinGeckoAttribution />
               </div>
             </div>
             <TradeList trades={sim.result.trades} />
           </>
         ) : (
-          <div className="card flex h-[440px] items-center justify-center text-center opacity-60">
-            Pick a pool and a slime, then run a backtest.
+          <div className="card flex h-[300px] items-center justify-center text-center text-zinc-500">
+            Pick a pool and a strategy type, then run a backtest.
             <br />
             Candles come from the CoinGecko onchain OHLCV API.
           </div>

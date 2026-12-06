@@ -13,7 +13,6 @@ export interface ParamSpec {
 export interface Template {
   id: TemplateId;
   title: string;
-  emoji: string;
   summary: string;
   params: ParamSpec[];
 }
@@ -21,8 +20,7 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: "breakout",
-    title: "Breakout Slime",
-    emoji: "🚀",
+    title: "Breakout",
     summary: "Buys when the price closes above the highest high of the last N bars, rides it with a trailing stop.",
     params: [
       { key: "lookback", label: "Breakout lookback (bars)", min: 5, max: 200, step: 1, def: 24 },
@@ -32,8 +30,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "dip",
-    title: "Dip Slime",
-    emoji: "📉",
+    title: "Trend dip",
     summary: "In an uptrend (price above its EMA), buys oversold dips by RSI and sells when RSI recovers.",
     params: [
       { key: "emaLen", label: "Trend EMA length", min: 5, max: 300, step: 1, def: 50 },
@@ -45,9 +42,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "grid",
-    title: "Grid Slime",
-    emoji: "🕸️",
-    summary: "Places buy levels below the start price and sells each filled level one step higher. Likes chop.",
+    title: "Grid",
+    summary: "Places buy levels below the start price and sells each filled level one step higher. Works best in a range.",
     params: [
       { key: "levels", label: "Grid levels", min: 2, max: 30, step: 1, def: 8 },
       { key: "stepPct", label: "Step between levels %", min: 0.5, max: 30, step: 0.5, def: 4 },
@@ -56,8 +52,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "dca",
-    title: "DCA Slime",
-    emoji: "🧺",
+    title: "DCA",
     summary: "Buys a fixed slice every N bars and sells everything once the position is up by the target.",
     params: [
       { key: "everyBars", label: "Buy every N bars", min: 1, max: 200, step: 1, def: 12 },

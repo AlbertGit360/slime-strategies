@@ -6,12 +6,12 @@ export default function CreatePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Create a strategy</h1>
-        <p className="opacity-70">
-          Pick a Solana pool, choose a slime and tune it. Backtest on CoinGecko candles, then publish it as an NFT.
+        <h1 className="text-2xl font-semibold tracking-tight">Create a strategy</h1>
+        <p className="text-sm text-zinc-400">
+          Pick a Solana pool, choose a strategy type and tune its rules. Backtest on CoinGecko candles, then publish it as an NFT.
         </p>
       </div>
-      <Suspense fallback={<p className="opacity-60">Loading trending Solana pools from CoinGecko…</p>}>
+      <Suspense fallback={<p className="text-zinc-500">Loading trending Solana pools from CoinGecko…</p>}>
         <BuilderWithPools />
       </Suspense>
     </div>

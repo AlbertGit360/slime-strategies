@@ -1,5 +1,6 @@
 import { decodeStrategy } from "@/lib/strategy/codec";
 import { templateById } from "@/lib/strategy/templates";
+import { describeStrategy } from "@/lib/strategy/describe";
 
 // NFT metadata (Metaplex JSON standard) for a strategy. The rules come from the URI itself.
 export async function GET(req: Request, ctx: RouteContext<"/api/meta/s/[code]">) {
@@ -14,9 +15,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/s/[code]">)
   const t = templateById(s.template)!;
   return Response.json(
     {
-      name: `${t.emoji} ${t.title}`,
+      name: `${t.title} strategy`,
       symbol: "SLIME",
-      description: `${t.summary} Trading strategy on Solana pool ${s.pool}, ${s.tf} candles. Backtested on CoinGecko API data.`,
+      description: `${t.title} strategy on Solana pool ${s.pool}, ${s.tf} candles. ${describeStrategy(s).map((r) => `${r.label}: ${r.text}`).join(" ")} Backtested on CoinGecko API data. Full track record: ${origin}`,
       image: `${origin}/api/img/${s.template}.svg`,
       external_url: origin,
       attributes: [
@@ -28,6 +29,6 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/s/[code]">)
       ],
       properties: { files: [{ uri: `${origin}/api/img/${s.template}.svg`, type: "image/svg+xml" }], category: "image" },
     },
-    { headers: { "cache-control": "public, max-age=86400" } },
+    { headers: { "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" } },
   );
 }

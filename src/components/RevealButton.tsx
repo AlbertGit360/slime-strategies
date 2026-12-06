@@ -67,20 +67,20 @@ export function RevealButton({ address, owner }: { address: string; owner: strin
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2 text-xs">
           {t.params.map((p) => (
-            <span key={p.key} className="rounded bg-white/5 px-2 py-1">
-              {p.label}: <b className="font-mono">{rev.strategy.params[p.key]}</b>
+            <span key={p.key} className="rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-zinc-400">
+              {p.label}: <b className="font-mono font-medium text-zinc-200">{rev.strategy.params[p.key]}</b>
             </span>
           ))}
-          <span className="rounded bg-white/5 px-2 py-1">
-            Fee + slippage %: <b className="font-mono">{rev.strategy.feePct}</b>
+          <span className="rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-zinc-400">
+            Fee + slippage %: <b className="font-mono font-medium text-zinc-200">{rev.strategy.feePct}</b>
           </span>
         </div>
         <p className={`text-xs ${rev.ok ? "text-emerald-400" : "text-rose-400"}`}>
           {rev.ok
-            ? "✓ sha256(salt + rules) matches the commitment minted on-chain: these are the rules the track record was built with."
-            : "✗ The revealed rules do NOT match the on-chain commitment."}
+            ? "Verified: sha256(salt + rules) matches the commitment minted on-chain: these are the rules the track record was built with."
+            : "Mismatch: the revealed rules do NOT match the on-chain commitment."}
         </p>
-        <details className="text-xs opacity-70">
+        <details className="text-xs text-zinc-500">
           <summary className="cursor-pointer">Proof data</summary>
           <div className="mt-1 break-all font-mono">
             rules: {rev.code}
@@ -97,9 +97,9 @@ export function RevealButton({ address, owner }: { address: string; owner: strin
   return (
     <div className="space-y-1">
       <button className="btn-ghost text-sm" onClick={go} disabled={busy}>
-        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "🔓 Reveal rules (holder only)"}
+        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "Reveal rules (holder only)"}
       </button>
-      {wallet.connected && !isHolder && <p className="text-xs opacity-60">Only the current holder of this NFT can reveal its rules.</p>}
+      {wallet.connected && !isHolder && <p className="text-xs text-zinc-500">Only the current holder of this NFT can reveal its rules.</p>}
       {error && <p className="text-sm text-rose-400">{error}</p>}
     </div>
   );

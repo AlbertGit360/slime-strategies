@@ -28,16 +28,16 @@ export function PriceChart({
     if (!ref.current) return;
     const chart = createChart(ref.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#9aa4b2", panes: { separatorColor: "#26304a" } },
-      grid: { vertLines: { color: "#1a2238" }, horzLines: { color: "#1a2238" } },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#71717a", panes: { separatorColor: "#27272a" } },
+      grid: { vertLines: { color: "#16181c" }, horzLines: { color: "#16181c" } },
       timeScale: { timeVisible: true, secondsVisible: false },
       rightPriceScale: { borderVisible: false },
     });
     const price = chart.addSeries(CandlestickSeries, {
-      upColor: "#22c55e",
-      downColor: "#ef4444",
-      wickUpColor: "#22c55e",
-      wickDownColor: "#ef4444",
+      upColor: "#10b981",
+      downColor: "#f43f5e",
+      wickUpColor: "#10b981",
+      wickDownColor: "#f43f5e",
       borderVisible: false,
       priceFormat: { type: "price", precision: 8, minMove: 0.00000001 },
     });
@@ -47,7 +47,7 @@ export function PriceChart({
       time: tr.t as UTCTimestamp,
       position: tr.side === "buy" ? ("belowBar" as const) : ("aboveBar" as const),
       shape: tr.side === "buy" ? ("arrowUp" as const) : ("arrowDown" as const),
-      color: tr.side === "buy" ? "#22c55e" : "#f59e0b",
+      color: tr.side === "buy" ? "#10b981" : "#f43f5e",
       text: tr.side === "buy" ? "B" : "S",
     }));
     if (startTime) {
@@ -57,7 +57,7 @@ export function PriceChart({
     markers.sort((a, b) => a.time - b.time);
     createSeriesMarkers(price, markers);
 
-    const eq = chart.addSeries(LineSeries, { color: "#a78bfa", lineWidth: 2, priceFormat: { type: "price", precision: 2, minMove: 0.01 } }, 1);
+    const eq = chart.addSeries(LineSeries, { color: "#e4e4e7", lineWidth: 2, priceFormat: { type: "price", precision: 2, minMove: 0.01 } }, 1);
     eq.setData(equity.map((e) => ({ time: e.t as UTCTimestamp, value: e.v })));
     chart.panes()[1]?.setHeight(110);
     chart.timeScale().fitContent();

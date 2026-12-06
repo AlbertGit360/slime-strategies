@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0b1020;
-  --foreground: #e6e9f2;
+  --background: #08090b;
+  --foreground: #e4e4e7;
 }
 
 @theme inline {
@@ -18,15 +18,28 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-.card {
-  @apply rounded-xl border border-white/10 bg-white/[0.03] p-4;
+.card,
+.panel {
+  @apply rounded-md border border-zinc-800 bg-[#0d0f12] p-4;
 }
 .btn {
-  @apply rounded-lg bg-violet-500 px-4 py-2 font-medium text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply rounded-md bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40;
 }
 .btn-ghost {
-  @apply rounded-lg border border-white/15 px-4 py-2 transition hover:bg-white/5;
+  @apply rounded-md border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-40;
 }
 .input {
-  @apply w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 outline-none focus:border-violet-400;
+  @apply w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500;
+}
+.label {
+  @apply text-[11px] font-medium uppercase tracking-wider text-zinc-500;
+}
+
+/* Wallet button in the same neutral style. */
+.wallet-adapter-button-trigger {
+  background: #18181b !important;
+  border: 1px solid #3f3f46 !important;
+  border-radius: 6px !important;
+  height: 38px !important;
+  font-size: 14px !important;
 }

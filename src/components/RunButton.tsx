@@ -27,11 +27,11 @@ export function RunButton({ strategy, name }: { strategy: string; name: string }
   }
 
   return (
-    <div className="space-y-1">
-      <button className="btn" onClick={go} disabled={busy}>
-        {busy ? "Confirm in your wallet…" : wallet.connected ? "▶ Run this slime (mint a run NFT)" : "Connect wallet to run"}
+    <div className="max-w-xs space-y-1">
+      <button className="btn w-full" onClick={go} disabled={busy}>
+        {busy ? "Confirm in your wallet…" : wallet.connected ? "Start paper run · mint run NFT" : "Connect wallet to run"}
       </button>
-      <p className="text-xs opacity-60">Paper trading starts at the block time of your mint. No real funds are traded.</p>
+      <p className="text-xs text-zinc-500">Paper trading starts at the block time of your mint. No real funds are traded.</p>
       {error && <p className="text-sm text-rose-400">{error}</p>}
     </div>
   );

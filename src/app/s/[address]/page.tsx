@@ -8,6 +8,7 @@ import { templateById } from "@/lib/strategy/templates";
 import { PriceChart } from "@/components/PriceChart";
 import { fmtPrice, fmtUsd } from "@/components/Stats";
 import { StatCard } from "@/components/StatCard";
+import { StrategyRules } from "@/components/StrategyRules";
 import { RevealButton } from "@/components/RevealButton";
 import { TradeList } from "@/components/TradeList";
 import { RunButton } from "@/components/RunButton";
@@ -15,11 +16,13 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export default function StrategyPage(props: PageProps<"/s/[address]">) {
   return (
-    <Suspense fallback={<p className="opacity-60">Reading the strategy NFT from Solana…</p>}>
+    <Suspense fallback={<p className="text-zinc-500">Reading the strategy NFT from Solana…</p>}>
       <Strategy params={props.params} />
     </Suspense>
   );
 }
+
+const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"] }) {
   const { address } = await params;
@@ -29,61 +32,74 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
   const t = templateById(s.template)!;
   const [sim, runs] = await Promise.all([simulate(s).catch(() => null), listRuns().catch(() => [])]);
   const myRuns = runs.filter((r) => r.strategyAddress === address);
+  const market = sim ? `${sim.pool.name} on ${sim.pool.dex}` : s.pool;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="text-sm opacity-60">
-            {t.emoji} {t.title}
-            {asset.private && <span className="ml-2 rounded bg-violet-500/20 px-2 py-0.5 text-xs text-violet-200">🔒 private</span>}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="label">{t.title} strategy</span>
+            <span className={`rounded border px-1.5 py-px text-[10px] uppercase tracking-wider ${asset.private ? "border-amber-700/60 text-amber-400" : "border-zinc-700 text-zinc-400"}`}>
+              {asset.private ? "Private" : "Public"}
+            </span>
           </div>
-          <h1 className="text-3xl font-bold">{s.name}</h1>
-          <div className="text-sm opacity-70">
-            {sim ? `${sim.pool.name} on ${sim.pool.dex}` : s.pool} · {s.tf} candles{asset.private ? "" : ` · fee ${s.feePct}%`}
+          <h1 className="text-2xl font-semibold tracking-tight">{s.name}</h1>
+          <div className="flex flex-wrap gap-x-4 text-sm text-zinc-400">
+            <span>{market}</span>
+            <span>{s.tf} candles</span>
+            {sim && <span className="font-mono">{fmtPrice(sim.pool.priceUsd)}</span>}
+            {sim && <span>liquidity {fmtUsd(sim.pool.liquidityUsd)}</span>}
           </div>
-          <a href={explorerAddress(address)} target="_blank" rel="noopener noreferrer" className="text-xs underline opacity-60">
-            NFT {address.slice(0, 6)}…{address.slice(-6)} on Solana Explorer (devnet)
-          </a>
+          <div className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
+            <a href={explorerAddress(address)} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">
+              NFT {short(address)} ↗
+            </a>
+            <span>creator {short(asset.creator)}</span>
+            <span>holder {short(asset.owner)}</span>
+          </div>
         </div>
         <RunButton strategy={address} name={s.name} />
       </div>
 
-      {asset.private ? (
-        <div className="card space-y-2">
-          <div className="text-sm font-semibold">🔒 Private rules</div>
-          <p className="text-sm opacity-80">
-            {t.summary} The parameters are sealed. The NFT carries a sha256 commitment to them, fixed at mint, so the
-            backtest and every run below are a track record of rules that cannot be swapped later.
-          </p>
-          <div className="break-all font-mono text-xs opacity-60">commitment: {asset.commit}</div>
-          <RevealButton address={address} owner={asset.owner} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <StrategyRules
+          s={s}
+          market={market}
+          hidden={asset.private}
+          footer={
+            asset.private ? (
+              <div className="space-y-2">
+                <p className="text-xs text-zinc-400">
+                  The parameters are sealed. The NFT carries a sha256 commitment to them, fixed at mint, so the backtest and
+                  every run are a track record of rules that cannot be changed afterwards. Only the holder can reveal them.
+                </p>
+                <div className="break-all font-mono text-[11px] text-zinc-500">commitment {asset.commit}</div>
+                <RevealButton address={address} owner={asset.owner} />
+              </div>
+            ) : undefined
+          }
+        />
+        <div className="space-y-2">
+          {sim ? (
+            <>
+              <StatCard r={sim.result} label="Backtest" />
+              <div className="flex justify-end">
+                <CoinGeckoAttribution />
+              </div>
+            </>
+          ) : (
+            <p className="panel text-rose-400">CoinGecko has no candles for this pool right now.</p>
+          )}
         </div>
-      ) : (
-        <div className="card">
-          <div className="mb-2 text-sm font-semibold">Rules (stored on-chain in the NFT)</div>
-          <p className="mb-2 text-sm opacity-80">{t.summary}</p>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {t.params.map((p) => (
-              <span key={p.key} className="rounded bg-white/5 px-2 py-1">
-                {p.label}: <b className="font-mono">{s.params[p.key]}</b>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      </div>
 
-      {sim ? (
+      {sim && (
         <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-xl font-semibold">Backtest</h2>
-            <span className="text-sm opacity-70">
-              {new Date(sim.result.from * 1000).toLocaleDateString()} – {new Date(sim.result.to * 1000).toLocaleDateString()} · price{" "}
-              {fmtPrice(sim.pool.priceUsd)} · liquidity {fmtUsd(sim.pool.liquidityUsd)}
-            </span>
-          </div>
-          <StatCard r={sim.result} label="Backtest on CoinGecko candles" />
-          <div className="card">
+          <div className="panel">
+            <div className="mb-2 flex justify-between text-xs text-zinc-500">
+              <span>Price (USD) with entries and exits · equity of $1,000 below</span>
+            </div>
             <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} />
             <div className="mt-2 text-right">
               <CoinGeckoAttribution />
@@ -91,25 +107,23 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
           </div>
           <TradeList trades={sim.result.trades} />
         </>
-      ) : (
-        <p className="text-rose-400">CoinGecko has no candles for this pool right now.</p>
       )}
 
-      <div className="card space-y-2">
-        <div className="text-sm font-semibold">Runs ({myRuns.length})</div>
+      <div className="panel space-y-2">
+        <div className="text-sm font-medium text-zinc-200">Paper-trading runs ({myRuns.length})</div>
         {myRuns.length ? (
-          <ul className="space-y-1 text-sm">
+          <ul className="divide-y divide-zinc-800/70 text-sm">
             {myRuns.map((r) => (
-              <li key={r.address}>
-                <Link href={`/r/${r.address}`} className="font-mono underline">
+              <li key={r.address} className="flex justify-between py-1.5">
+                <Link href={`/r/${r.address}`} className="font-mono text-zinc-200 hover:underline">
                   {r.address.slice(0, 8)}…
-                </Link>{" "}
-                <span className="opacity-60">by {r.owner.slice(0, 4)}…{r.owner.slice(-4)}</span>
+                </Link>
+                <span className="text-zinc-500">by {short(r.owner)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm opacity-60">Nobody runs this slime yet.</p>
+          <p className="text-sm text-zinc-500">No runs yet. Start one to track this strategy live from now on.</p>
         )}
       </div>
     </div>
