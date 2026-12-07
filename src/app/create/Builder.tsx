@@ -22,6 +22,7 @@ import { defaultCustom } from "@/lib/strategy/custom";
 import { fmtSol, MAX_PRICE_SOL, MAX_SUPPLY, mintFee, LISTING_FEE_PCT } from "@/lib/market/config";
 import { CustomBuilder } from "./CustomBuilder";
 import { TuneCard, type Tuned } from "./TuneCard";
+import { PoolPicker } from "./PoolPicker";
 import { friendly, mintStrategy } from "@/lib/solana/mint";
 import { TradeList } from "@/components/TradeList";
 import { PriceChart } from "@/components/PriceChart";
@@ -49,11 +50,11 @@ export function Builder({
   trending: PoolInfo[];
   marketAuthority: string;
 }) {
-  const pools = useMemo(() => [...major, ...trending], [major, trending]);
   const router = useRouter();
   const wallet = useWallet();
-  const [pool, setPool] = useState(pools[0]?.address ?? "");
-  const [custom, setCustom] = useState("");
+  const [selected, setSelected] = useState<PoolInfo | null>(
+    major.find((p) => p.name.toUpperCase().startsWith("SOL / USDC")) ?? major[0] ?? trending[0] ?? null,
+  );
   const [template, setTemplate] = useState<TemplateId>("breakout");
   const [tf, setTf] = useState<Timeframe>("1h");
   const [days, setDays] = useState<number>(90);
@@ -70,7 +71,7 @@ export function Builder({
   const [error, setError] = useState("");
 
   const t = templateById(template)!;
-  const poolAddr = custom.trim() || pool;
+  const poolAddr = selected?.address ?? "";
   const strategy: Strategy = useMemo(
     () => ({
       v: 1,
@@ -102,7 +103,7 @@ export function Builder({
   }
 
   async function runBacktest(c = code) {
-    if (!c) return setError(isPoolAddress(poolAddr) ? "Add at least one entry condition." : "Enter a valid Solana pool address.");
+    if (!c) return setError(isPoolAddress(poolAddr) ? "Add at least one entry condition." : "Pick a market first.");
     setBusy("test");
     setError("");
     try {
@@ -133,7 +134,13 @@ export function Builder({
     setBusy("mint");
     setError("");
     try {
-      const m = await mintStrategy(wallet, name, code, { isPrivate, feeSol: fee.totalSol, priceSol, supply, marketAuthority });
+      const m = await mintStrategy(wallet, name, code, {
+        isPrivate,
+        feeSol: fee.totalSol,
+        priceSol,
+        supply,
+        marketAuthority,
+      });
       router.push(`/s/${m.asset}?tx=${m.signature}`);
     } catch (e) {
       setError(friendly(e));
@@ -144,37 +151,7 @@ export function Builder({
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <div className="space-y-4">
-        <div className="card space-y-2">
-          <div className="text-sm font-medium text-zinc-200">1. Pool</div>
-          <select className="input" value={pool} onChange={(e) => (setPool(e.target.value), setCustom(""), setSim(null))}>
-            {(
-              [
-                ["Major pools · by liquidity", major],
-                ["Trending long tail · liquidity over $150K", trending],
-              ] as const
-            ).map(([label, list]) =>
-              list.length ? (
-                <optgroup key={label} label={label}>
-                  {list.map((p) => (
-                    <option key={p.address} value={p.address}>
-                      {p.name} · {p.dex} · liq {fmtUsd(p.liquidityUsd)} · vol {fmtUsd(p.volume24h)}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null,
-            )}
-          </select>
-          <input
-            className="input font-mono text-xs"
-            placeholder="…or paste any Solana pool address"
-            value={custom}
-            onChange={(e) => (setCustom(e.target.value), setSim(null))}
-          />
-          <div className="flex justify-between text-xs text-zinc-500">
-            <span>Major and trending Solana pools.</span>
-            <CoinGeckoAttribution />
-          </div>
-        </div>
+        <PoolPicker major={major} trending={trending} value={selected} onChange={(p) => (setSelected(p), setSim(null))} />
 
         <div className="card space-y-2">
           <div className="text-sm font-medium text-zinc-200">Backtest period</div>
@@ -386,11 +363,7 @@ export function Builder({
       <div className="space-y-4">
         <StrategyRules
           s={strategy}
-          market={
-            sim && simCode === code
-              ? `${sim.pool.name} on ${sim.pool.dex}`
-              : (pools.find((x) => x.address === poolAddr)?.name ?? "Custom pool")
-          }
+          market={sim && simCode === code ? `${sim.pool.name} on ${sim.pool.dex}` : (selected?.name ?? "Custom pool")}
         />
         {sim ? (
           <>
@@ -400,8 +373,8 @@ export function Builder({
               <div className="font-mono text-sm">{fmtPrice(sim.pool.priceUsd)}</div>
               <div className="text-sm text-zinc-400">liquidity {fmtUsd(sim.pool.liquidityUsd)}</div>
               <div className="text-sm text-zinc-400">
-                {new Date(sim.result.from * 1000).toLocaleDateString()} – {new Date(sim.result.to * 1000).toLocaleDateString()} ·{" "}
-                {sim.result.bars} bars
+                {new Date(sim.result.from * 1000).toLocaleDateString()} –{" "}
+                {new Date(sim.result.to * 1000).toLocaleDateString()} · {sim.result.bars} bars
               </div>
             </div>
             <StatCard r={sim.result} label="Backtest" />

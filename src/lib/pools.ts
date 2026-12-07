@@ -79,7 +79,9 @@ export async function majorPools(): Promise<PoolInfo[]> {
   cacheLife("minutes");
   const pages = await Promise.all(
     [1, 2].map((page) =>
-      cg<PoolList>("/onchain/networks/solana/pools", { include: INCLUDE, sort: "h24_volume_usd_desc", page }).catch(() => null),
+      cg<PoolList>("/onchain/networks/solana/pools", { include: INCLUDE, sort: "h24_volume_usd_desc", page }).catch(
+        () => null,
+      ),
     ),
   );
   const all = pages.flatMap((r) => (r ? r.data.map((p) => toPool(p, r.included)) : []));
@@ -98,13 +100,38 @@ export async function trendingPools(): Promise<PoolInfo[]> {
     .sort((a, b) => b.volume24h - a.volume24h);
 }
 
+/** Pools below this liquidity are left out of search results: too thin to backtest meaningfully. */
+export const MIN_SEARCH_LIQUIDITY = 10_000;
+
+/**
+ * Solana pools for a ticker, token name or token/pool address (CoinGecko onchain search).
+ * Pools whose base token is exactly the ticker come first (the backtest prices the base token),
+ * then by liquidity. Dust pools are dropped.
+ */
+export async function searchPools(query: string): Promise<PoolInfo[]> {
+  "use cache";
+  cacheLife("minutes");
+  const r = await cg<PoolList>("/onchain/search/pools", { query, network: "solana", include: INCLUDE });
+  const q = query.trim().toUpperCase();
+  const rank = (p: PoolInfo) =>
+    p.baseSymbol.toUpperCase() === q || p.baseAddress === query.trim()
+      ? 0
+      : p.name.toUpperCase().split(" / ").includes(q)
+        ? 1
+        : 2;
+  return r.data
+    .map((p) => toPool(p, r.included))
+    .filter((p) => p.liquidityUsd >= MIN_SEARCH_LIQUIDITY)
+    .sort((a, b) => rank(a) - rank(b) || b.liquidityUsd - a.liquidityUsd)
+    .slice(0, 12);
+}
+
 export async function poolInfo(address: string): Promise<PoolInfo> {
   "use cache";
   cacheLife("minutes");
-  const r = await cg<{ data: JsonApiPool; included?: JsonApiIncluded[] }>(
-    `/onchain/networks/solana/pools/${address}`,
-    { include: "base_token,quote_token,dex" },
-  );
+  const r = await cg<{ data: JsonApiPool; included?: JsonApiIncluded[] }>(`/onchain/networks/solana/pools/${address}`, {
+    include: "base_token,quote_token,dex",
+  });
   return toPool(r.data, r.included);
 }
 
@@ -130,14 +157,19 @@ export async function poolCandles(address: string, tf: Timeframe, since?: number
   const all: Candle[] = [];
   let before: number | undefined;
   for (let page = 0; page < MAX_CANDLES / 1000; page++) {
-    const r = await cg<{ data?: { attributes?: { ohlcv_list?: Candle[] } } }>(`/onchain/networks/solana/pools/${address}/ohlcv/${q.tf}`, {
-      aggregate: q.aggregate,
-      limit: 1000,
-      currency: "usd",
-      token: "base",
-      before_timestamp: before,
-    });
-    const list = (r.data?.attributes?.ohlcv_list ?? []).filter((c) => Array.isArray(c) && c.length >= 5 && c.every((x) => Number.isFinite(x)));
+    const r = await cg<{ data?: { attributes?: { ohlcv_list?: Candle[] } } }>(
+      `/onchain/networks/solana/pools/${address}/ohlcv/${q.tf}`,
+      {
+        aggregate: q.aggregate,
+        limit: 1000,
+        currency: "usd",
+        token: "base",
+        before_timestamp: before,
+      },
+    );
+    const list = (r.data?.attributes?.ohlcv_list ?? []).filter(
+      (c) => Array.isArray(c) && c.length >= 5 && c.every((x) => Number.isFinite(x)),
+    );
     all.push(...list);
     if (since === undefined || list.length < 1000) break;
     const oldest = Math.min(...list.map((c) => c[0]));
