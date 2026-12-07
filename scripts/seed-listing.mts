@@ -13,7 +13,7 @@ import { toLamports, transferSolIx } from "../src/lib/market/sol";
 import { STRATEGY_PREFIX, SOLANA_RPC, strategyUri, explorerAddress } from "../src/lib/solana/config";
 import type { Strategy } from "../src/lib/strategy/types";
 
-const SITE = process.argv[2] || "https://slime-strategies.vercel.app";
+const SITE = process.argv[2] || "https://stratmint-sol.vercel.app";
 const PRICE = Number(process.argv[3] || 0.05);
 const SUPPLY = Math.max(0, Math.floor(Number(process.argv[4] ?? 10))); // licences for sale, 0 = unlimited
 const KEYFILE = "scripts/.seller-keypair.json";
