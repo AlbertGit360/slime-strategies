@@ -7,9 +7,21 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { decodeStrategy } from "../strategy/codec";
 import { unseal } from "../strategy/sealed";
 import { marketAuthority } from "../market/authority";
-import { PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
+import { PASS_PRICE_SOL } from "../market/config";
 import type { Strategy } from "../strategy/types";
-import { LICENSE_PREFIX, NAME_OFFSET, parseUri, type ParsedUri, RUN_PREFIX, SOLANA_RPC, STRATEGY_PREFIX } from "./config";
+import {
+  hasPrefix,
+  LICENSE_PREFIXES,
+  NAME_OFFSET,
+  PASS_PREFIXES,
+  parseUri,
+  type ParsedUri,
+  type Prefixes,
+  RUN_PREFIXES,
+  SOLANA_RPC,
+  STRATEGY_PREFIXES,
+  stripPrefix,
+} from "./config";
 
 const umi = () => createUmi(SOLANA_RPC).use(mplCore());
 
@@ -72,7 +84,7 @@ export function saleOf(a: CoreAsset): { priceSol: number } | null {
 }
 
 function toStrategy(a: CoreAsset): StrategyAsset | null {
-  if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
+  if (!hasPrefix(a.name, STRATEGY_PREFIXES)) return null;
   const u = parseUri(a.uri);
   if (!u || (u.kind !== "s" && u.kind !== "p")) return null;
   try {
@@ -81,7 +93,7 @@ function toStrategy(a: CoreAsset): StrategyAsset | null {
       address: a.publicKey,
       owner: a.owner,
       creator: a.updateAuthority.address ?? "",
-      strategy: decodeStrategy(code, a.name.slice(STRATEGY_PREFIX.length)),
+      strategy: decodeStrategy(code, stripPrefix(a.name, STRATEGY_PREFIXES)),
       code,
       private: u.kind === "p",
       commit: u.kind === "p" ? u.commit : null,
@@ -94,30 +106,36 @@ function toStrategy(a: CoreAsset): StrategyAsset | null {
 }
 
 function toRun(a: { publicKey: string; owner: string; name: string; uri: string }): RunAsset | null {
-  if (!a.name.startsWith(RUN_PREFIX)) return null;
+  if (!hasPrefix(a.name, RUN_PREFIXES)) return null;
   const u = parseUri(a.uri);
   if (!u || u.kind !== "r") return null;
-  return { address: a.publicKey, owner: a.owner, strategyAddress: u.strategy, name: a.name.slice(RUN_PREFIX.length) };
+  return { address: a.publicKey, owner: a.owner, strategyAddress: u.strategy, name: stripPrefix(a.name, RUN_PREFIXES) };
 }
 
-async function byPrefix(prefix: string) {
-  return getAssetV1GpaBuilder(umi())
-    .whereField("key", Key.AssetV1)
-    .where(NAME_OFFSET, new TextEncoder().encode(prefix))
-    .getDeserialized();
+/** Core assets whose name starts with any of the prefixes (current and legacy), one GPA query each. */
+async function byPrefix(prefixes: Prefixes) {
+  const lists = await Promise.all(
+    prefixes.map((prefix) =>
+      getAssetV1GpaBuilder(umi())
+        .whereField("key", Key.AssetV1)
+        .where(NAME_OFFSET, new TextEncoder().encode(prefix))
+        .getDeserialized(),
+    ),
+  );
+  return lists.flat();
 }
 
 export async function listStrategies(): Promise<StrategyAsset[]> {
   "use cache";
   cacheLife("seconds");
-  const assets = await byPrefix(STRATEGY_PREFIX);
+  const assets = await byPrefix(STRATEGY_PREFIXES);
   return assets.map((a) => toStrategy(a as unknown as CoreAsset)).filter((x): x is StrategyAsset => x !== null);
 }
 
 export async function listRuns(): Promise<RunAsset[]> {
   "use cache";
   cacheLife("seconds");
-  const assets = await byPrefix(RUN_PREFIX);
+  const assets = await byPrefix(RUN_PREFIXES);
   return assets.map((a) => toRun(a)).filter((x): x is RunAsset => x !== null);
 }
 
@@ -134,8 +152,8 @@ export async function getStrategyRaw(address: string): Promise<{ owner: string; 
   try {
     const a = await fetchAsset(umi(), publicKey(address));
     const uri = parseUri(a.uri);
-    if (!a.name.startsWith(STRATEGY_PREFIX) || !uri) return null;
-    return { owner: a.owner, name: a.name.slice(STRATEGY_PREFIX.length), uri };
+    if (!hasPrefix(a.name, STRATEGY_PREFIXES) || !uri) return null;
+    return { owner: a.owner, name: stripPrefix(a.name, STRATEGY_PREFIXES), uri };
   } catch {
     return null;
   }
@@ -175,7 +193,7 @@ export async function mintTime(address: string): Promise<{ time: number; signatu
 export async function hasProPass(wallet: string): Promise<boolean> {
   "use cache";
   cacheLife("minutes");
-  const passes = (await byPrefix(PASS_PREFIX)).filter((a) => a.owner.toString() === wallet);
+  const passes = (await byPrefix(PASS_PREFIXES)).filter((a) => a.owner.toString() === wallet);
   const conn = new Connection(SOLANA_RPC, "confirmed");
   for (const p of passes) {
     try {
@@ -208,7 +226,7 @@ export interface LicenseAsset {
  */
 async function readLicenses(): Promise<LicenseAsset[]> {
   const market = marketAuthority();
-  const assets = await byPrefix(LICENSE_PREFIX);
+  const assets = await byPrefix(LICENSE_PREFIXES);
   return assets
     .filter((a) => a.updateAuthority.address?.toString() === market)
     .map((a) => {
@@ -218,7 +236,7 @@ async function readLicenses(): Promise<LicenseAsset[]> {
             address: a.publicKey.toString(),
             owner: a.owner.toString(),
             strategyAddress: u.strategy,
-            name: a.name.slice(LICENSE_PREFIX.length),
+            name: stripPrefix(a.name, LICENSE_PREFIXES),
             sale: saleOf(a as unknown as CoreAsset),
           }
         : null;
@@ -251,11 +269,11 @@ export async function getStrategyAttrs(address: string): Promise<{
 } | null> {
   try {
     const a = (await fetchAsset(umi(), publicKey(address))) as unknown as CoreAsset;
-    if (!a.name.startsWith(STRATEGY_PREFIX)) return null;
+    if (!hasPrefix(a.name, STRATEGY_PREFIXES)) return null;
     return {
       creator: a.updateAuthority.address?.toString() ?? "",
       owner: a.owner.toString(),
-      name: a.name.slice(STRATEGY_PREFIX.length),
+      name: stripPrefix(a.name, STRATEGY_PREFIXES),
       listing: listingOf(a),
       sale: saleOf(a),
     };

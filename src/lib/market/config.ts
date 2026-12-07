@@ -16,7 +16,7 @@ export const MAX_SUPPLY = 10000;
 
 /** Pro Pass: unlocks the full "Find best settings" search. */
 export const PASS_PRICE_SOL = 0.1;
-export const PASS_PREFIX = "SlimePass: ";
+export { PASS_PREFIX, PASS_PREFIXES } from "../solana/config";
 /** Free wallets: searches per UTC day, and how many results they see. */
 export const FREE_SEARCHES_PER_DAY = 1;
 export const FREE_RESULTS = 1;

@@ -11,8 +11,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ asset: string }
   return Response.json(
     {
       name: `Licence: ${s.strategy.name}`,
-      symbol: "SLIMELIC",
-      description: `Licence of the ${t.title} strategy "${s.strategy.name}" (${asset}) on Slime Strategies. The holder can use the strategy and reveal its rules if they are private. Backtested on CoinGecko API data.`,
+      symbol: "STRATLIC",
+      description: `Licence of the ${t.title} strategy "${s.strategy.name}" (${asset}) on StratMint. The holder can use the strategy and reveal its rules if they are private. Backtested on CoinGecko API data.`,
       image: `${origin}/api/img/${s.strategy.template}-license.svg`,
       external_url: `${origin}/s/${asset}`,
       attributes: [

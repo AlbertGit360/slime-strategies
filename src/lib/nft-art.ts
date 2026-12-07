@@ -33,7 +33,7 @@ const ART: Record<TemplateId, { title: string; path: string; extra?: string }> =
   },
 };
 
-export function slimeSvg(template: TemplateId | "pass", run = false, license = false): string {
+export function nftSvg(template: TemplateId | "pass", run = false, license = false): string {
   const a =
     template === "pass"
       ? {
@@ -52,7 +52,7 @@ export function slimeSvg(template: TemplateId | "pass", run = false, license = f
 <rect width="400" height="400" fill="#0b0c0e"/>
 <rect x="16" y="16" width="368" height="368" rx="10" fill="none" stroke="#27272a"/>
 <rect x="40" y="44" width="12" height="12" rx="2" fill="url(#solbox)"/>
-<text x="62" y="55" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e4e4e7">Slime Strategies</text>
+<text x="62" y="55" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e4e4e7">StratMint</text>
 <text x="40" y="110" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="1" fill="#fafafa">${a.title}</text>
 <text x="40" y="134" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#71717a">${template === "pass" ? "MEMBERSHIP" : run ? "PAPER-TRADING RUN" : license ? "STRATEGY LICENCE" : "STRATEGY"} · SOLANA</text>
 ${a.extra ?? ""}

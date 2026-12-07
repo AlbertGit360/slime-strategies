@@ -5,7 +5,7 @@ export function CoinGeckoAttribution({ className = "" }: { className?: string })
     <p className={`text-xs text-zinc-500 ${className}`}>
       Data by{" "}
       <a
-        href="https://www.coingecko.com/en/api/?utm_source=slime-strategies&utm_medium=referral"
+        href="https://www.coingecko.com/en/api/?utm_source=stratmint&utm_medium=referral"
         target="_blank"
         rel="noopener noreferrer"
         className="underline"

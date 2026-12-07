@@ -5,9 +5,24 @@ export const SOLANA_RPC = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.dev
 // Asset names start with these prefixes so the gallery can find them on-chain with one
 // getProgramAccounts query on the Metaplex Core program (name bytes start at offset 70
 // when the update authority is an address).
-export const STRATEGY_PREFIX = "SlimeStrat: ";
-export const RUN_PREFIX = "SlimeRun: ";
-export const LICENSE_PREFIX = "SlimeLic: ";
+// The first prefix of each list is the one new assets get. The others are read-only legacy
+// prefixes of assets minted before the rename to StratMint: names on-chain cannot be changed,
+// so the app keeps finding them.
+export const STRATEGY_PREFIXES = ["StratMint: ", "SlimeStrat: "] as const;
+export const RUN_PREFIXES = ["StratRun: ", "SlimeRun: "] as const;
+export const LICENSE_PREFIXES = ["StratLic: ", "SlimeLic: "] as const;
+export const PASS_PREFIXES = ["StratPass: ", "SlimePass: "] as const;
+export const STRATEGY_PREFIX = STRATEGY_PREFIXES[0];
+export const RUN_PREFIX = RUN_PREFIXES[0];
+export const LICENSE_PREFIX = LICENSE_PREFIXES[0];
+export const PASS_PREFIX = PASS_PREFIXES[0];
+export type Prefixes = readonly string[];
+export const hasPrefix = (name: string, prefixes: Prefixes) => prefixes.some((p) => name.startsWith(p));
+/** The name without its prefix (any of the list), or the name unchanged if it has none. */
+export const stripPrefix = (name: string, prefixes: Prefixes) => {
+  const p = prefixes.find((x) => name.startsWith(x));
+  return p ? name.slice(p.length) : name;
+};
 export const NAME_OFFSET = 70;
 export const MAX_NAME = 24;
 
@@ -17,7 +32,8 @@ export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig
 /** Metadata URIs. The last path segment carries the data, so they work on any host. */
 export const strategyUri = (origin: string, code: string) => `${origin}/api/meta/s/${code}`;
 /** Private strategy: a public commitment to the rules plus the rules sealed with the server key. */
-export const privateStrategyUri = (origin: string, commit: string, sealed: string) => `${origin}/api/meta/p/${commit}.${sealed}`;
+export const privateStrategyUri = (origin: string, commit: string, sealed: string) =>
+  `${origin}/api/meta/p/${commit}.${sealed}`;
 export const licenseUri = (origin: string, strategyAsset: string) => `${origin}/api/meta/l/${strategyAsset}`;
 export const passUri = (origin: string) => `${origin}/api/meta/pass`;
 export const runUri = (origin: string, strategyAsset: string) => `${origin}/api/meta/r/${strategyAsset}`;

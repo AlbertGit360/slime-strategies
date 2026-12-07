@@ -4,7 +4,7 @@ import { getCatalog } from "@/lib/catalog";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { MarketTable } from "./MarketTable";
 
-export const metadata: Metadata = { title: "Marketplace · Slime Strategies" };
+export const metadata: Metadata = { title: "Marketplace · StratMint" };
 
 export default function MarketPage() {
   return (

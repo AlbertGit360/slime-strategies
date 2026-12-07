@@ -1,7 +1,7 @@
 import { publicKey, transactionBuilder } from "@metaplex-foundation/umi";
 import { fetchAsset, transfer, type AssetV1 } from "@metaplex-foundation/mpl-core";
 import { PublicKey } from "@solana/web3.js";
-import { LICENSE_PREFIX, parseUri, STRATEGY_PREFIX } from "@/lib/solana/config";
+import { hasPrefix, LICENSE_PREFIXES, parseUri, STRATEGY_PREFIXES } from "@/lib/solana/config";
 import { holdsLicense, saleOf } from "@/lib/solana/registry";
 import { marketAuthority, marketSigner } from "@/lib/market/authority";
 import { RESALE_FEE_PCT, ROYALTY_PCT } from "@/lib/market/config";
@@ -30,10 +30,10 @@ export async function POST(req: Request) {
   }
   const uri = parseUri(a.uri);
   let author: string;
-  if (a.name.startsWith(STRATEGY_PREFIX) && (uri?.kind === "s" || uri?.kind === "p")) {
+  if (hasPrefix(a.name, STRATEGY_PREFIXES) && (uri?.kind === "s" || uri?.kind === "p")) {
     author = a.updateAuthority.address?.toString() ?? "";
   } else if (
-    a.name.startsWith(LICENSE_PREFIX) &&
+    hasPrefix(a.name, LICENSE_PREFIXES) &&
     uri?.kind === "l" &&
     a.updateAuthority.address?.toString() === marketAuthority()
   ) {

@@ -1,7 +1,7 @@
 import { publicKey } from "@metaplex-foundation/umi";
 import { fetchAsset, type AssetV1 } from "@metaplex-foundation/mpl-core";
 import { PublicKey } from "@solana/web3.js";
-import { parseUri, STRATEGY_PREFIX } from "@/lib/solana/config";
+import { hasPrefix, parseUri, STRATEGY_PREFIXES } from "@/lib/solana/config";
 import { MAX_PRICE_SOL, MAX_SUPPLY } from "@/lib/market/config";
 import { attrAuthority, attrMap, fmtPrice, setAttrs, toResponse, umiFor } from "@/lib/market/sale";
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Strategy not found" }, { status: 404 });
   }
   const uri = parseUri(a.uri);
-  if (!a.name.startsWith(STRATEGY_PREFIX) || (uri?.kind !== "s" && uri?.kind !== "p"))
+  if (!hasPrefix(a.name, STRATEGY_PREFIXES) || (uri?.kind !== "s" && uri?.kind !== "p"))
     return Response.json({ error: "Not a strategy NFT" }, { status: 400 });
   if (a.owner.toString() !== owner)
     return Response.json({ error: "Only the holder of the strategy can change it" }, { status: 403 });

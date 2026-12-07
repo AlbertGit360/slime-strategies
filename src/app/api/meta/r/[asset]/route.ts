@@ -10,7 +10,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/r/[asset]">
   const t = templateById(s.strategy.template)!;
   return Response.json({
     name: `Paper run: ${s.strategy.name}`,
-    symbol: "SLIMERUN",
+    symbol: "STRATRUN",
     description: `Paper-trading run of the ${t.title} strategy "${s.strategy.name}" (${asset}). It starts at this NFT's mint time; results use CoinGecko API data.`,
     image: `${origin}/api/img/${s.strategy.template}-run.svg`,
     external_url: `${origin}/s/${asset}`,

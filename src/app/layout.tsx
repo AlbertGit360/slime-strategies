@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Slime Strategies",
+  title: "StratMint · Proof of Strategy",
   description:
     "Trading-bot strategies published as Solana NFTs: mint a strategy, backtest it and run it in paper mode on live CoinGecko prices.",
 };
@@ -21,9 +21,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <WalletProviders>
           <header className="border-b border-zinc-800 bg-[#0b0c0e]">
             <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-              <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+              <Link href="/" className="flex items-center gap-2">
                 <span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" aria-hidden />
-                Slime Strategies
+                <span className="flex flex-col leading-none">
+                  <span className="font-semibold tracking-tight">StratMint</span>
+                  <span className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-zinc-500">Proof of Strategy</span>
+                </span>
               </Link>
               <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100">
                 Leaderboard

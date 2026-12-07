@@ -7,6 +7,7 @@
 // After a reveal, anyone holding (code, salt) can recompute the commitment and check that the
 // rules were not changed after the track record started.
 import "server-only";
+import { KDF_SALT } from "@/lib/kdf";
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 
 const SALT = 16;
@@ -21,7 +22,7 @@ function key(): Buffer {
   // reveals nothing about the input. Set STRATEGY_SECRET to keep sealed rules readable if that key rotates.
   const ikm = secret || process.env.COINGECKO_API_KEY || "";
   if (!ikm) throw new Error("STRATEGY_SECRET is not set");
-  cachedKey = Buffer.from(hkdfSync("sha256", ikm, "slime-strategies", "private-rules/v1", 32));
+  cachedKey = Buffer.from(hkdfSync("sha256", ikm, KDF_SALT, "private-rules/v1", 32));
   return cachedKey;
 }
 

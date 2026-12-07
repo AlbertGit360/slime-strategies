@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/s/[code]">)
   return Response.json(
     {
       name: `${t.title} strategy`,
-      symbol: "SLIME",
+      symbol: "STRAT",
       description: `${t.title} strategy on Solana pool ${s.pool}, ${s.tf} candles. ${describeStrategy(s).map((r) => `${r.label}: ${r.text}`).join(" ")} Backtested on CoinGecko API data. Full track record: ${origin}`,
       image: `${origin}/api/img/${s.template}.svg`,
       external_url: origin,

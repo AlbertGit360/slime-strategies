@@ -1,7 +1,7 @@
 import { publicKey, transactionBuilder } from "@metaplex-foundation/umi";
 import { addPlugin, approvePluginAuthority, fetchAsset, type AssetV1 } from "@metaplex-foundation/mpl-core";
 import { PublicKey } from "@solana/web3.js";
-import { LICENSE_PREFIX, parseUri, STRATEGY_PREFIX } from "@/lib/solana/config";
+import { hasPrefix, LICENSE_PREFIXES, parseUri, STRATEGY_PREFIXES } from "@/lib/solana/config";
 import { marketAuthority } from "@/lib/market/authority";
 import { MAX_PRICE_SOL } from "@/lib/market/config";
 import { attrAuthority, attrMap, fmtPrice, setAttrs, toResponse, umiFor } from "@/lib/market/sale";
@@ -30,8 +30,8 @@ export async function POST(req: Request) {
   }
   const uri = parseUri(a.uri);
   const ok =
-    (a.name.startsWith(STRATEGY_PREFIX) && (uri?.kind === "s" || uri?.kind === "p")) ||
-    (a.name.startsWith(LICENSE_PREFIX) && uri?.kind === "l" && a.updateAuthority.address?.toString() === marketAuthority());
+    (hasPrefix(a.name, STRATEGY_PREFIXES) && (uri?.kind === "s" || uri?.kind === "p")) ||
+    (hasPrefix(a.name, LICENSE_PREFIXES) && uri?.kind === "l" && a.updateAuthority.address?.toString() === marketAuthority());
   if (!ok) return Response.json({ error: "Not a strategy or licence NFT" }, { status: 400 });
   if (a.owner.toString() !== seller) return Response.json({ error: "Only the holder can sell this NFT" }, { status: 403 });
 
