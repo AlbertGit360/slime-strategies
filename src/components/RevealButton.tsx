@@ -98,10 +98,10 @@ export function RevealButton({ address, owner, licensees = [] }: { address: stri
   return (
     <div className="space-y-1">
       <button className="btn-ghost text-sm" onClick={go} disabled={busy}>
-        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "Reveal rules (holder or licensee)"}
+        {busy ? "Sign in your wallet…" : !wallet.connected ? "Connect wallet to reveal" : "Reveal rules"}
       </button>
-      {wallet.connected && !isHolder && (
-        <p className="text-xs text-zinc-500">Only the holder of this NFT or of a licence can reveal its rules.</p>
+      {wallet.connected && !isHolder && !error && (
+        <p className="text-xs text-zinc-500">To see the rules, hold this NFT or a licence of it (get one on the right).</p>
       )}
       {error && <p className="text-sm text-rose-400">{error}</p>}
     </div>

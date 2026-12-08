@@ -33,8 +33,7 @@ export async function POST(req: Request) {
   const key = createPublicKey({ key: Buffer.concat([SPKI_ED25519, signer.toBuffer()]), format: "der", type: "spki" });
   const ok = verify(null, Buffer.from(revealMessage(address, time)), key, signature);
   const allowed = ok && (signer.toBase58() === asset.owner || (await holdsLicense(signer.toBase58(), address)));
-  if (!allowed)
-    return Response.json({ error: "Only the holder of this NFT or of a licence can reveal its rules" }, { status: 403 });
+  if (!allowed) return Response.json({ error: "You need this NFT or a licence of it to reveal the rules" }, { status: 403 });
 
   try {
     const { code, salt } = unseal(asset.uri.commit, asset.uri.sealed);

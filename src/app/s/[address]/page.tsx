@@ -191,8 +191,8 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
                 <div className="space-y-2">
                   <p className="text-xs text-zinc-400">
                     The parameters are sealed. The NFT carries a sha256 commitment to them, fixed at mint, so the backtest
-                    and every run are a track record of rules that cannot be changed afterwards. Only the holder can reveal
-                    them.
+                    and every run are a track record of rules that cannot be changed afterwards. Only the holder of the NFT
+                    or of a licence can reveal them.
                   </p>
                   <div className="break-all font-mono text-[11px] text-zinc-500">commitment {asset.commit}</div>
                   <RevealButton address={address} owner={asset.owner} licensees={licensees} />
