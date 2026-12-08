@@ -18,7 +18,6 @@ import { SellControl } from "@/components/SellControl";
 import { LicenseTerms } from "@/components/LicenseTerms";
 import { fmtLicence, fmtSol, RESALE_FEE_PCT, ROYALTY_PCT } from "@/lib/market/config";
 import { PERIOD_LABEL } from "@/lib/strategy/types";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export default function StrategyPage(props: PageProps<"/s/[address]">) {
   return (
@@ -204,9 +203,6 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
             {sim ? (
               <>
                 <StatCard r={sim.result} label="Backtest" />
-                <div className="flex justify-end">
-                  <CoinGeckoAttribution />
-                </div>
               </>
             ) : (
               <p className="panel text-rose-400">CoinGecko has no candles for this pool right now.</p>
@@ -221,9 +217,6 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
                 <span>Price (USD) with entries and exits · equity of $1,000 below</span>
               </div>
               <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} />
-              <div className="mt-2 text-right">
-                <CoinGeckoAttribution />
-              </div>
             </div>
             <TradeList trades={sim.result.trades} />
           </>

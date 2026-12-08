@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { templateById } from "@/lib/strategy/templates";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import type { TemplateId, Timeframe } from "@/lib/strategy/types";
 import { fmtLicence } from "@/lib/market/config";
 import { SellControl } from "@/components/SellControl";
@@ -163,7 +162,6 @@ export function MyWallet() {
             </button>
           ))}
         </div>
-        <CoinGeckoAttribution className="pb-2" />
       </div>
 
       {error && <p className="text-rose-400">{error}</p>}

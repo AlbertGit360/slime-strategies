@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCatalog } from "@/lib/catalog";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { MarketTable } from "./MarketTable";
 
 export const metadata: Metadata = { title: "Marketplace · StratMint" };
@@ -18,7 +17,6 @@ export default function MarketPage() {
             wallet, with no escrow program in between. Licences and originals can be resold here, with 5% to the author.
           </p>
         </div>
-        <CoinGeckoAttribution />
       </div>
       <Suspense
         fallback={<p className="text-zinc-500">Reading strategies from Solana devnet and backtesting on CoinGecko data…</p>}

@@ -9,7 +9,6 @@ import { PriceChart } from "@/components/PriceChart";
 import { StatCard } from "@/components/StatCard";
 import { StrategyRules } from "@/components/StrategyRules";
 import { TradeList } from "@/components/TradeList";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export default function RunPage(props: PageProps<"/r/[address]">) {
   return (
@@ -68,9 +67,8 @@ async function Run({ params }: { params: PageProps<"/r/[address]">["params"] }) 
           <StatCard r={sim.result} label="Live run since mint" />
           <div className="panel">
             <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} startTime={start.time} />
-            <div className="mt-2 flex justify-between text-xs text-zinc-500">
-              <span>Equity of $1,000 of paper capital since the start. Updated from live CoinGecko candles.</span>
-              <CoinGeckoAttribution />
+            <div className="mt-2 text-xs text-zinc-500">
+              Equity of $1,000 of paper capital since the start. Updated from live CoinGecko candles.
             </div>
           </div>
           <TradeList trades={sim.result.trades} />

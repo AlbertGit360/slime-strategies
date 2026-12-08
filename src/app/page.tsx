@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { listRuns, listStrategies } from "@/lib/solana/registry";
 import { simulate } from "@/lib/simulate";
 import { templateById } from "@/lib/strategy/templates";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { fmtApr, signed, tone } from "@/components/StatCard";
 import { scoreOf } from "@/lib/strategy/score";
 
@@ -31,7 +30,6 @@ export default function Home() {
       <section id="leaderboard" className="space-y-3">
         <div className="flex items-baseline justify-between">
           <h2 className="text-lg font-medium">Leaderboard</h2>
-          <CoinGeckoAttribution />
         </div>
         <Suspense fallback={<p className="text-zinc-500">Reading strategies from Solana devnet…</p>}>
           <Leaderboard />

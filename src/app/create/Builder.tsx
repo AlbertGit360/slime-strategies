@@ -29,7 +29,6 @@ import { PriceChart } from "@/components/PriceChart";
 import { fmtPrice, fmtUsd } from "@/components/Stats";
 import { StatCard } from "@/components/StatCard";
 import { StrategyRules } from "@/components/StrategyRules";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 interface Sim {
   pool: PoolInfo;
@@ -405,10 +404,7 @@ export function Builder({
             <StatCard r={sim.result} label="Backtest" />
             <div className="card">
               <PriceChart candles={sim.candles} trades={sim.result.trades} equity={sim.result.equity} />
-              <div className="mt-2 flex justify-between text-xs text-zinc-500">
-                <span>Candles: price in USD. Lower pane: strategy equity from $1,000.</span>
-                <CoinGeckoAttribution />
-              </div>
+              <div className="mt-2 text-xs text-zinc-500">Candles: price in USD. Lower pane: strategy equity from $1,000.</div>
             </div>
             <TradeList trades={sim.result.trades} />
           </>

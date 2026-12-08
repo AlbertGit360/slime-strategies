@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import type { PoolInfo } from "@/lib/pools";
 import { isPoolAddress } from "@/lib/strategy/codec";
 import { fmtPrice, fmtUsd } from "@/components/Stats";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 type Status = { kind: "idle" } | { kind: "loading"; what: "search" | "address" } | { kind: "error"; message: string };
 
@@ -192,7 +191,6 @@ export function PoolPicker({
               ? status.message
               : "Ticker, name, pool or token address."}
         </span>
-        <CoinGeckoAttribution />
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { WalletProviders } from "@/components/WalletProviders";
 import { WalletButton } from "@/components/WalletButton";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { Logo } from "@/components/Logo";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -21,12 +23,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <WalletProviders>
           <header className="border-b border-zinc-800 bg-[#0b0c0e]">
             <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-              <Link href="/" className="flex items-center gap-2">
-                <span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" aria-hidden />
-                <span className="flex flex-col leading-none">
-                  <span className="font-semibold tracking-tight">StratMint</span>
-                  <span className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-zinc-500">Proof of Strategy</span>
-                </span>
+              <Link href="/" aria-label="StratMint home">
+                <Logo />
               </Link>
               <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100">
                 Leaderboard
@@ -52,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-zinc-800">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-zinc-500">
               <span>Simulation only. Not financial advice. NFTs live on Solana devnet.</span>
+              <CoinGeckoAttribution />
             </div>
           </footer>
         </WalletProviders>
