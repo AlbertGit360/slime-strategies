@@ -8,7 +8,7 @@ import { base58 } from "@metaplex-foundation/umi/serializers";
 import { Connection, VersionedTransaction } from "@solana/web3.js";
 import type { WalletContextState } from "@solana/wallet-adapter-react";
 import { RUN_PREFIX, runUri, SOLANA_RPC, STRATEGY_PREFIX, strategyUri, privateStrategyUri, passUri } from "./config";
-import { PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
+import { FREE_PRICE, PASS_PREFIX, PASS_PRICE_SOL } from "../market/config";
 import { toLamports, transferSolIx } from "../market/sol";
 
 export interface Minted {
@@ -45,8 +45,10 @@ export { cleanName };
 export interface PublishOptions {
   isPrivate: boolean;
   feeSol: number;
-  /** Licence price; 0 = not for sale. */
+  /** Licence price; 0 = not for sale (unless free). */
   priceSol: number;
+  /** Give licences away for free (priceSol is ignored). */
+  free?: boolean;
   /** Licences on sale: 0 = unlimited. */
   supply: number;
   /** Marketplace key: receives the fee; it manages the price attributes and is the Transfer Delegate of NFTs on resale. */
@@ -77,7 +79,7 @@ export async function mintStrategy(wallet: WalletContextState, name: string, cod
     {
       type: "Attributes",
       attributeList: [
-        { key: "price_sol", value: String(Math.max(0, o.priceSol)) },
+        { key: "price_sol", value: o.free ? FREE_PRICE : String(Math.max(0, o.priceSol)) },
         { key: "supply", value: String(Math.max(0, Math.floor(o.supply))) },
       ],
       authority: { type: "Address", address: publicKey(o.marketAuthority) },
@@ -93,26 +95,33 @@ export function mintRun(wallet: WalletContextState, strategyAsset: string, strat
 
 /** Pro Pass: a Core NFT whose mint transaction pays PASS_PRICE_SOL to the treasury. */
 export function mintPass(wallet: WalletContextState, marketAuthority: string) {
-  return mintCore(wallet, PASS_PREFIX + "Pro", passUri(window.location.origin), { sol: PASS_PRICE_SOL, to: marketAuthority });
+  return mintCore(wallet, PASS_PREFIX + "Pro", passUri(window.location.origin), {
+    sol: PASS_PRICE_SOL,
+    to: marketAuthority,
+  });
 }
 
 /** Take an NFT (original or licence) off resale: the holder revokes the marketplace's Transfer Delegate. */
 export async function delist(wallet: WalletContextState, assetAddress: string) {
   const umi = umiFor(wallet);
   const asset = await fetchAsset(umi, publicKey(assetAddress));
-  const res = await revokePluginAuthority(umi, { asset: asset.publicKey, plugin: { type: "TransferDelegate" } }).sendAndConfirm(
-    umi,
-    {
-      confirm: { commitment: "confirmed" },
-    },
-  );
+  const res = await revokePluginAuthority(umi, {
+    asset: asset.publicKey,
+    plugin: { type: "TransferDelegate" },
+  }).sendAndConfirm(umi, {
+    confirm: { commitment: "confirmed" },
+  });
   return base58.deserialize(res.signature)[0];
 }
 
 /** Ask the server for a co-signed transaction, sign it in the wallet and send it. */
 async function signServerTx(wallet: WalletContextState, url: string, body: Record<string, unknown>): Promise<string> {
   if (!wallet.publicKey || !wallet.signTransaction) throw new Error("Connect a wallet that can sign transactions");
-  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error ?? "Could not prepare the transaction");
   const tx = VersionedTransaction.deserialize(Uint8Array.from(atob(j.tx), (c) => c.charCodeAt(0)));
@@ -145,9 +154,15 @@ export function listForSale(wallet: WalletContextState, assetAddress: string, pr
   return signServerTx(wallet, "/api/market/list", { asset: assetAddress, seller: me(wallet), priceSol });
 }
 
-/** Set the licence price and supply of a strategy you hold (price 0 stops sales). */
-export function setLicenseTerms(wallet: WalletContextState, assetAddress: string, priceSol: number, supply: number) {
-  return signServerTx(wallet, "/api/market/terms", { asset: assetAddress, owner: me(wallet), priceSol, supply });
+/** Set the licence price and supply of a strategy you hold (price 0 stops sales; free gives licences away). */
+export function setLicenseTerms(
+  wallet: WalletContextState,
+  assetAddress: string,
+  priceSol: number,
+  supply: number,
+  free = false,
+) {
+  return signServerTx(wallet, "/api/market/terms", { asset: assetAddress, owner: me(wallet), priceSol, supply, free });
 }
 
 export function friendly(e: unknown): string {

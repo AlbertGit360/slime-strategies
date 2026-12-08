@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { buyStrategy, friendly } from "@/lib/solana/mint";
-import { fmtSol } from "@/lib/market/config";
+import { fmtLicence, fmtSol } from "@/lib/market/config";
 
 /**
  * Buy on the marketplace in one transaction.
@@ -72,19 +72,24 @@ export function BuyButton({
     }
   }
 
-  const label = kind === "license" ? "Buy licence" : what === "original" ? "Buy original" : "Buy";
+  const free = kind === "license" && priceSol <= 0;
+  const label = kind === "license" ? (free ? "Get licence" : "Buy licence") : what === "original" ? "Buy original" : "Buy";
   return (
     <div className={small ? "" : "space-y-1"}>
       <button className={small ? "btn px-3 py-1 text-xs" : "btn w-full"} onClick={go} disabled={busy || !!blocked}>
-        {busy ? "Confirm in wallet…" : blocked || `${label} · ${fmtSol(priceSol)}`}
+        {busy
+          ? "Confirm in wallet…"
+          : blocked || `${label} · ${kind === "license" ? fmtLicence(priceSol) : fmtSol(priceSol)}`}
       </button>
       {!small && !blocked && (
         <p className="text-xs text-zinc-500">
-          {kind === "license"
-            ? "One transaction: you pay the holder of the strategy and a licence NFT is minted to you. Private rules unlock for you."
-            : what === "original"
-              ? "One transaction: you pay the holder and the original moves to you, with the right to sell licences and receive their payments."
-              : "One transaction: you pay the holder and the licence moves to you. Private rules unlock for you."}
+          {free
+            ? "Free licence, one per wallet: a licence NFT is minted to you (you pay only the network fee). Private rules unlock for you."
+            : kind === "license"
+              ? "One transaction: you pay the holder of the strategy and a licence NFT is minted to you. Private rules unlock for you."
+              : what === "original"
+                ? "One transaction: you pay the holder and the original moves to you, with the right to sell licences and receive their payments."
+                : "One transaction: you pay the holder and the licence moves to you. Private rules unlock for you."}
         </p>
       )}
       {error && <p className="text-xs text-rose-400">{error}</p>}

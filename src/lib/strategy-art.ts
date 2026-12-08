@@ -52,12 +52,14 @@ export const mintedAt = (asset: string) =>
 
 /**
  * The minted strategy NFT a metadata URI belongs to: public ones by their rules code, private ones
- * by their commitment. Null before the mint is indexed.
+ * by their commitment, with its on-chain name. Null before the mint is indexed.
  */
-export async function findMinted(by: { code: string } | { commit: string }): Promise<string | null> {
+export async function findMinted(
+  by: { code: string } | { commit: string },
+): Promise<{ address: string; name: string } | null> {
   const all = await listStrategies().catch(() => []);
   const hit = all.find((x) => ("code" in by ? !x.private && x.code === by.code : x.private && x.commit === by.commit));
-  return hit?.address ?? null;
+  return hit ? { address: hit.address, name: hit.strategy.name } : null;
 }
 
 /** Unix time rounded down to the hour: the freeze point for an image not yet tied to a mint. */

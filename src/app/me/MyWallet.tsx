@@ -8,7 +8,7 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { templateById } from "@/lib/strategy/templates";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import type { TemplateId, Timeframe } from "@/lib/strategy/types";
-import { fmtSol } from "@/lib/market/config";
+import { fmtLicence } from "@/lib/market/config";
 import { SellControl } from "@/components/SellControl";
 import { LicenseTerms } from "@/components/LicenseTerms";
 
@@ -318,7 +318,7 @@ function StrategyTable({
                   <div className="flex flex-col items-end gap-1">
                     {s.priceSol !== null && (
                       <div className="text-xs text-zinc-400">
-                        licence <span className="font-mono text-zinc-200">{fmtSol(s.priceSol)}</span> · {s.sold}
+                        licence <span className="font-mono text-zinc-200">{fmtLicence(s.priceSol)}</span> · {s.sold}
                         {s.supply !== null ? `/${s.supply}` : ""} sold
                       </div>
                     )}

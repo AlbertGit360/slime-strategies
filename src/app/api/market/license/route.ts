@@ -9,9 +9,10 @@ import { toResponse, umiFor } from "@/lib/market/sale";
 import { cleanName } from "@/lib/solana/names";
 
 // POST /api/market/license { strategy, buyer } -> { tx } a licence sale for the buyer to sign.
-// One atomic transaction: the buyer pays the licence price to the holder of the strategy and a new
-// licence NFT is minted to the buyer, with the marketplace key as its update authority. The server
-// signs as that authority (and as the new asset), after checking the price and the remaining supply.
+// One atomic transaction: the buyer pays the licence price to the holder of the strategy (nothing for a
+// free licence: one per wallet, within the supply) and a new licence NFT is minted to the buyer, with the
+// marketplace key as its update authority. The server signs as that authority (and as the new asset),
+// after checking the price and the remaining supply.
 export async function POST(req: Request) {
   let strategy: string, buyer: string;
   try {
@@ -35,23 +36,22 @@ export async function POST(req: Request) {
   const market = marketSigner(umi);
   const asset = generateSigner(umi);
   const name = `${LICENSE_PREFIX}${cleanName(s.name)} #${sold + 1}`.slice(0, 32);
-  const builder = transactionBuilder()
-    .add({
-      instruction: transferSolIx(buyerSigner, s.owner, toLamports(l.priceSol)),
-      signers: [buyerSigner],
-      bytesCreatedOnChain: 0,
-    })
-    .add(
-      create(umi, {
-        asset,
-        name,
-        uri: licenseUri(new URL(req.url).origin, strategy),
-        owner: publicKey(buyer),
-        updateAuthority: publicKey(marketAuthority()),
-        authority: market,
-        payer: buyerSigner,
-      }),
-    );
+  const pay = transactionBuilder().add({
+    instruction: transferSolIx(buyerSigner, s.owner, toLamports(l.priceSol)),
+    signers: [buyerSigner],
+    bytesCreatedOnChain: 0,
+  });
+  const builder = (l.priceSol > 0 ? pay : transactionBuilder()).add(
+    create(umi, {
+      asset,
+      name,
+      uri: licenseUri(new URL(req.url).origin, strategy),
+      owner: publicKey(buyer),
+      updateAuthority: publicKey(marketAuthority()),
+      authority: market,
+      payer: buyerSigner,
+    }),
+  );
   return toResponse(umi, builder, buyerSigner, {
     license: asset.publicKey.toString(),
     priceSol: l.priceSol,

@@ -51,3 +51,8 @@ export function mintFee(s: Pick<Strategy, "tf" | "days" | "custom">, priceSol: n
 }
 
 export const fmtSol = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL`;
+
+/** On-chain `price_sol` of a strategy that gives licences away (one per wallet, within the supply). */
+export const FREE_PRICE = "free";
+/** A licence price for display: 0 is a free licence. */
+export const fmtLicence = (n: number) => (n > 0 ? fmtSol(n) : "Free");

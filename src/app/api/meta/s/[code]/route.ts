@@ -16,10 +16,11 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/s/[code]">)
   const t = templateById(s.template)!;
   // The image is frozen at mint: the minted NFT's own image, or (before it is indexed) this hour.
   const asset = await findMinted({ code });
-  const image = asset ? `${origin}/api/img/a/${asset}.svg` : `${origin}/api/img/s/${code}.svg?at=${thisHour()}`;
+  const image = asset ? `${origin}/api/img/a/${asset.address}.svg` : `${origin}/api/img/s/${code}.svg?at=${thisHour()}`;
   return Response.json(
     {
-      name: `${t.title} strategy`,
+      // The on-chain name the creator gave it; the type until the mint is indexed.
+      name: asset?.name || `${t.title} strategy`,
       symbol: "STRAT",
       description: `${t.title} strategy on Solana pool ${s.pool}, ${s.tf} candles. ${describeStrategy(s)
         .map((r) => `${r.label}: ${r.text}`)

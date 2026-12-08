@@ -16,7 +16,7 @@ import { YouBadge } from "@/components/YouBadge";
 import { BuyButton } from "@/components/BuyButton";
 import { SellControl } from "@/components/SellControl";
 import { LicenseTerms } from "@/components/LicenseTerms";
-import { fmtSol, RESALE_FEE_PCT, ROYALTY_PCT } from "@/lib/market/config";
+import { fmtLicence, fmtSol, RESALE_FEE_PCT, ROYALTY_PCT } from "@/lib/market/config";
 import { PERIOD_LABEL } from "@/lib/strategy/types";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
@@ -96,7 +96,7 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
         <div className="panel space-y-2">
           <div className="flex items-baseline justify-between">
             <span className="label">Licences</span>
-            {asset.listing && <span className="font-mono text-lg">{fmtSol(asset.listing.priceSol)}</span>}
+            {asset.listing && <span className="font-mono text-lg">{fmtLicence(asset.listing.priceSol)}</span>}
           </div>
           <div className="text-xs text-zinc-400">
             {asset.listing

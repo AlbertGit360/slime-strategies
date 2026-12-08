@@ -7,7 +7,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { decodeStrategy } from "../strategy/codec";
 import { unseal } from "../strategy/sealed";
 import { marketAuthority } from "../market/authority";
-import { PASS_PRICE_SOL } from "../market/config";
+import { FREE_PRICE, PASS_PRICE_SOL } from "../market/config";
 import type { Strategy } from "../strategy/types";
 import {
   hasPrefix,
@@ -64,9 +64,11 @@ type CoreAsset = {
 const attrOf = (a: CoreAsset, k: string) => a.attributes?.attributeList.find((x) => x.key === k)?.value;
 
 export function listingOf(a: CoreAsset): StrategyAsset["listing"] {
-  const price = Number(attrOf(a, "price_sol"));
+  const raw = attrOf(a, "price_sol");
+  // "free": licences are given away (price 0). A numeric 0 means licences are not on sale.
+  const price = raw === FREE_PRICE ? 0 : Number(raw);
   const supply = attrOf(a, "supply");
-  if (!Number.isFinite(price) || price <= 0 || supply === undefined) return null;
+  if (!Number.isFinite(price) || (price <= 0 && raw !== FREE_PRICE) || supply === undefined) return null;
   const n = Number(supply);
   return { kind: "license", priceSol: price, supply: Number.isFinite(n) && n > 0 ? Math.floor(n) : null };
 }

@@ -59,7 +59,9 @@ export function Builder({
   const [tf, setTf] = useState<Timeframe>("1h");
   const [days, setDays] = useState<number>(90);
   const [rules, setRules] = useState<CustomRules>(defaultCustom());
-  const [priceSol, setPriceSol] = useState(0);
+  const [sale, setSale] = useState<"none" | "free" | "paid">("none");
+  const [paidSol, setPaidSol] = useState(0.02);
+  const priceSol = sale === "paid" ? paidSol : 0;
   const [supply, setSupply] = useState(10);
   const [feePct, setFeePct] = useState(0.5);
   const [params, setParams] = useState<Record<string, number>>(defaultParams("breakout"));
@@ -138,6 +140,7 @@ export function Builder({
         isPrivate,
         feeSol: fee.totalSol,
         priceSol,
+        free: sale === "free",
         supply,
         marketAuthority,
       });
@@ -285,28 +288,47 @@ export function Builder({
               </button>
             ))}
           </div>
-          <label className="block text-xs">
-            <div className="flex justify-between">
-              <span>Licence price on the marketplace</span>
-              <span className="text-zinc-500">0 = not for sale</span>
+          <div className="text-xs">
+            <div>Licences on the marketplace</div>
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["none", "Not for sale"],
+                  ["free", "Free"],
+                  ["paid", "Paid"],
+                ] as const
+              ).map(([v, title]) => (
+                <button
+                  key={v}
+                  onClick={() => setSale(v)}
+                  className={`rounded-md border px-2 py-1.5 text-sm ${sale === v ? "border-zinc-300 bg-zinc-800/60" : "border-zinc-800 hover:border-zinc-600"}`}
+                >
+                  {title}
+                </button>
+              ))}
             </div>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                max={MAX_PRICE_SOL}
-                step={0.05}
-                className="input font-mono"
-                value={priceSol}
-                onChange={(e) => setPriceSol(Math.min(MAX_PRICE_SOL, Math.max(0, Number(e.target.value) || 0)))}
-              />
-              <span className="text-sm text-zinc-400">SOL</span>
-            </div>
-          </label>
-          {priceSol > 0 && (
+          </div>
+          {sale === "paid" && (
+            <label className="block text-xs">
+              <span>Licence price</span>
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0.001}
+                  max={MAX_PRICE_SOL}
+                  step={0.01}
+                  className="input font-mono"
+                  value={paidSol}
+                  onChange={(e) => setPaidSol(Math.min(MAX_PRICE_SOL, Math.max(0, Number(e.target.value) || 0)))}
+                />
+                <span className="text-sm text-zinc-400">SOL</span>
+              </div>
+            </label>
+          )}
+          {sale !== "none" && (
             <label className="block text-xs">
               <div className="flex justify-between">
-                <span>Licences for sale</span>
+                <span>{sale === "free" ? "Free licences" : "Licences for sale"}</span>
                 <span className="text-zinc-500">0 = unlimited</span>
               </div>
               <input
@@ -319,8 +341,9 @@ export function Builder({
                 onChange={(e) => setSupply(Math.min(MAX_SUPPLY, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
               />
               <p className="mt-1 text-[11px] text-zinc-500">
-                You keep the strategy NFT. Each buyer mints a licence and pays you directly; private rules unlock for licence
-                holders.
+                {sale === "free"
+                  ? "You keep the strategy NFT. Anyone can claim one free licence per wallet (good for promo and small strategies); private rules unlock for licence holders."
+                  : "You keep the strategy NFT. Each buyer mints a licence and pays you directly; private rules unlock for licence holders."}
               </p>
             </label>
           )}
@@ -345,9 +368,11 @@ export function Builder({
           <button className="btn w-full" onClick={publish} disabled={busy !== "" || !sim || simCode !== code}>
             {busy === "mint"
               ? "Confirm in your wallet…"
-              : priceSol > 0
-                ? `Mint and sell licences at ${fmtSol(priceSol)}`
-                : "Mint strategy NFT (devnet)"}
+              : sale === "free"
+                ? "Mint with free licences"
+                : priceSol > 0
+                  ? `Mint and sell licences at ${fmtSol(priceSol)}`
+                  : "Mint strategy NFT (devnet)"}
           </button>
           <p className="text-xs text-zinc-500">
             {sim && simCode === code
