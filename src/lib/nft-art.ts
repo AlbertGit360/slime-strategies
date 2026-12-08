@@ -53,6 +53,8 @@ export interface CurveArt {
   maxDrawdownPct: number;
   closedTrades: number;
   badge?: "license" | "run" | "private";
+  /** End of the backtest (unix seconds) when the image is frozen at mint time. */
+  asOf?: number;
 }
 
 /**
@@ -128,7 +130,7 @@ ${pricePath ? `<path d="${pricePath}" fill="none" stroke="#3f3f46" stroke-width=
 ${tickSvg}
 <text x="40" y="346" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="${ret >= 0 ? "#14F195" : "#fb7185"}">${sig(ret, Math.abs(ret) < 10 ? 1 : 0)}</text>
 <text x="128" y="346" font-family="Menlo, Consolas, monospace" font-size="12" fill="#a1a1aa">DD ${sig(-a.maxDrawdownPct, 0)} · ${a.closedTrades} TRADES</text>
-<text x="40" y="368" font-family="Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1" fill="#52525b">BACKTESTED ON COINGECKO API DATA</text>
+<text x="40" y="368" font-family="Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1" fill="#52525b">BACKTESTED ON COINGECKO API DATA${a.asOf ? ` · ${new Date(a.asOf * 1000).toISOString().slice(0, 10)}` : ""}</text>
 ${badge}
 </svg>`;
 }
