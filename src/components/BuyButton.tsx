@@ -68,6 +68,8 @@ export function BuyButton({
       router.refresh();
     } catch (e) {
       setError(friendly(e));
+    } finally {
+      // On the same page the button stays mounted: free it so it shows "You hold a licence" after the refresh.
       setBusy(false);
     }
   }
