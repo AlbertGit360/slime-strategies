@@ -54,7 +54,7 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
       <div className="panel flex items-center gap-4 lg:col-start-1">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/api/img/${s.template}.svg`}
+          src={`/api/img/a/${address}.svg`}
           alt={`${t.title} strategy NFT`}
           width={112}
           height={112}

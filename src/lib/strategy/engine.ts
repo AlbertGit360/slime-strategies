@@ -47,7 +47,7 @@ function sell(b: Book, t: number, price: number, qty: number, fee: number, reaso
   }
   b.closed++;
   if (usd > costPart) b.wins++;
-  b.trades.push({ t, side: "sell", price, qty, usd, reason });
+  b.trades.push({ t, side: "sell", price, qty, usd, reason, pnl: usd - costPart });
 }
 
 /**
@@ -65,7 +65,8 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
   const equity: { t: number; v: number }[] = [];
   let exposed = 0;
 
-  if (candles.length < 3 || start < 1 || start >= candles.length) return summarize(b, equity, candles, start, 0);
+  if (candles.length < 3 || start < 1 || start >= candles.length)
+    return summarize(b, equity, candles, start, 0, lossExitOf(s), fee);
 
   // Pending market order decided on the previous close, filled at this bar's open.
   let pending: { side: "buy" | "sell"; usd?: number; reason: string } | null = null;
@@ -141,15 +142,20 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
           peak = Math.max(peak, high);
           if (p.tpPct > 0 && close >= entry * (1 + p.tpPct / 100)) pending = { side: "sell", reason: "take profit" };
           else if (p.stopPct > 0 && close <= entry * (1 - p.stopPct / 100)) pending = { side: "sell", reason: "stop loss" };
-          else if (p.trailPct > 0 && close <= peak * (1 - p.trailPct / 100)) pending = { side: "sell", reason: "trailing stop" };
+          else if (p.trailPct > 0 && close <= peak * (1 - p.trailPct / 100))
+            pending = { side: "sell", reason: "trailing stop" };
           else if (customExit!(i)) pending = { side: "sell", reason: "exit rules" };
         }
         break;
       }
       case "dca": {
         barsSinceBuy++;
-        if (b.qty > 0 && b.qty * close * (1 - fee) >= b.cost * (1 + p.tpPct / 100)) {
+        const value = b.qty * close * (1 - fee);
+        if (b.qty > 0 && value >= b.cost * (1 + p.tpPct / 100)) {
           pending = { side: "sell", reason: "target reached" };
+          barsSinceBuy = Infinity;
+        } else if (b.qty > 0 && p.stopPct > 0 && value <= b.cost * (1 - p.stopPct / 100)) {
+          pending = { side: "sell", reason: "stop loss" };
           barsSinceBuy = Infinity;
         } else if (barsSinceBuy >= p.everyBars && b.cash > 0.01) {
           pending = { side: "buy", usd: (START_CAPITAL * p.slicePct) / 100, reason: "scheduled buy" };
@@ -194,7 +200,22 @@ export function backtest(s: Strategy, candles: Candle[], fromTs = 0): BacktestRe
     equity.push({ t, v: b.cash + b.qty * close });
   }
 
-  return summarize(b, equity, candles, start, exposed);
+  return summarize(b, equity, candles, start, exposed, lossExitOf(s), fee);
+}
+
+/** Can the rules close a trade at a loss? DCA and grid without a stop only ever sell above cost. */
+export function lossExitOf(s: Strategy): boolean {
+  const p = s.params;
+  switch (s.template) {
+    case "breakout":
+    case "dip":
+      return true;
+    case "grid":
+    case "dca":
+      return (p.stopPct ?? 0) > 0;
+    case "custom":
+      return (p.stopPct ?? 0) > 0 || (p.trailPct ?? 0) > 0 || (s.custom?.exit.length ?? 0) > 0;
+  }
 }
 
 function summarize(
@@ -203,7 +224,17 @@ function summarize(
   candles: Candle[],
   start: number,
   exposed: number,
+  lossExit: boolean,
+  fee: number,
 ): BacktestResult {
+  const lastClose = candles.length ? candles[candles.length - 1][4] : 0;
+  const openPnlUsd = b.qty > 0 ? b.qty * lastClose * (1 - fee) - b.cost : 0;
+  const gains = b.trades
+    .map((x) => x.pnl ?? 0)
+    .filter((x) => x > 0)
+    .sort((x, y) => y - x);
+  const gross = gains.reduce((a, x) => a + x, 0);
+  const top3Share = gains.length >= 4 && gross > 0 ? (gains[0] + gains[1] + gains[2]) / gross : null;
   const last = candles[candles.length - 1];
   const first = candles[start] ?? last;
   const endEquity = equity.length ? equity[equity.length - 1].v : START_CAPITAL;
@@ -224,6 +255,10 @@ function summarize(
     closedTrades: b.closed,
     winRatePct: b.closed ? (b.wins / b.closed) * 100 : null,
     exposurePct: equity.length ? (exposed / equity.length) * 100 : 0,
+    openCostUsd: b.qty > 0 ? b.cost : 0,
+    openPnlUsd,
+    lossExit,
+    top3Share,
     bars: equity.length,
     from: first?.[0] ?? 0,
     to: last?.[0] ?? 0,

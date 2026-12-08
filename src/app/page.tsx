@@ -11,11 +11,13 @@ export default function Home() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">A marketplace of trading strategies with verifiable track records.</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          A marketplace of trading strategies with verifiable track records.
+        </h1>
         <p className="max-w-2xl text-zinc-400">
-          Every strategy is a Metaplex Core NFT for a long-tail Solana pool, backtested on CoinGecko onchain candles. Publish the
-          rules openly or keep them private behind an on-chain commitment, and let anyone start a paper-trading run that is
-          tracked from the block it was minted in.
+          Every strategy is a Metaplex Core NFT for a long-tail Solana pool, backtested on CoinGecko onchain candles. Publish
+          the rules openly or keep them private behind an on-chain commitment, and let anyone start a paper-trading run that
+          is tracked from the block it was minted in.
         </p>
         <div className="flex gap-3">
           <Link href="/create" className="btn">
@@ -35,8 +37,8 @@ export default function Home() {
           <Leaderboard />
         </Suspense>
         <p className="text-xs text-zinc-500">
-          Backtest of up to 1000 candles, $1,000 paper capital. Ranked by a score of win rate, return, edge over buy &amp; hold
-          and max drawdown; strategies with fewer than 3 closed trades are listed last.
+          Backtest of up to 1000 candles, $1,000 paper capital. Ranked by a score of win rate, return, edge over buy &amp;
+          hold and max drawdown; strategies with fewer than 3 closed trades are listed last.
         </p>
       </section>
     </div>
@@ -102,7 +104,7 @@ async function Leaderboard() {
                   <div className="flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/api/img/${s.strategy.template}.svg`}
+                      src={`/api/img/a/${s.address}.svg`}
                       alt=""
                       width={40}
                       height={40}
@@ -128,12 +130,16 @@ async function Leaderboard() {
                 {r && score ? (
                   <>
                     <td className={`text-right font-mono tabular-nums ${tone(r.returnPct)}`}>{signed(r.returnPct)}</td>
-                    <td className={`text-right font-mono tabular-nums ${tone(score.aprPct ?? 0)}`}>{fmtApr(score.aprPct)}</td>
+                    <td className={`text-right font-mono tabular-nums ${tone(score.aprPct ?? 0)}`}>
+                      {fmtApr(score.aprPct)}
+                    </td>
                     <td className="text-right font-mono tabular-nums">
                       {r.winRatePct === null ? "—" : `${r.winRatePct.toFixed(0)}%`}
                     </td>
                     <td className="text-right font-mono tabular-nums text-zinc-400">-{r.maxDrawdownPct.toFixed(1)}%</td>
-                    <td className={`text-right font-mono tabular-nums ${tone(score.vsHoldPct)}`}>{signed(score.vsHoldPct)}</td>
+                    <td className={`text-right font-mono tabular-nums ${tone(score.vsHoldPct)}`}>
+                      {signed(score.vsHoldPct)}
+                    </td>
                     <td className="text-right font-mono tabular-nums text-zinc-400">{r.closedTrades}</td>
                   </>
                 ) : (

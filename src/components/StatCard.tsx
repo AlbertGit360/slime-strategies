@@ -17,8 +17,32 @@ function Tile({ label, value, sub, className = "" }: { label: string; value: str
   );
 }
 
+/** Caveats that the headline numbers hide: open losers, no stop-loss, profit from a few trades. */
+export function honestyNotes(r: BacktestResult): { text: string; warn: boolean }[] {
+  const notes: { text: string; warn: boolean }[] = [];
+  if (!r.lossExit && r.closedTrades > 0)
+    notes.push({
+      text: "No stop-loss: these rules never sell at a loss, so the win rate counts winners only. Losing positions stay open and show up in the drawdown.",
+      warn: true,
+    });
+  if (r.openCostUsd > 0) {
+    const pct = (r.openPnlUsd / r.openCostUsd) * 100;
+    notes.push({
+      text: `Position still open at the end: $${r.openCostUsd.toFixed(0)} invested, ${r.openPnlUsd >= 0 ? "+" : "-"}$${Math.abs(r.openPnlUsd).toFixed(0)} (${signed(pct)}) not realised yet.`,
+      warn: r.openPnlUsd < 0,
+    });
+  }
+  if (r.top3Share !== null && r.top3Share >= 0.5)
+    notes.push({
+      text: `${(r.top3Share * 100).toFixed(0)}% of the realised profit came from the 3 best trades: the result leans on a few big moves.`,
+      warn: true,
+    });
+  return notes;
+}
+
 export function StatCard({ r, label }: { r: BacktestResult; label: string }) {
   const s = scoreOf(r);
+  const notes = honestyNotes(r);
   const period = s.days >= 1 ? `${s.days.toFixed(0)} days` : `${r.bars} candles`;
   return (
     <div className="panel overflow-hidden p-0">
@@ -29,15 +53,47 @@ export function StatCard({ r, label }: { r: BacktestResult; label: string }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-px bg-zinc-800 sm:grid-cols-4">
-        <Tile label="Total return" value={signed(r.returnPct)} className={tone(r.returnPct)} sub={`$${r.endEquity.toFixed(2)} equity`} />
+        <Tile
+          label="Total return"
+          value={signed(r.returnPct)}
+          className={tone(r.returnPct)}
+          sub={`$${r.endEquity.toFixed(2)} equity`}
+        />
         <Tile label="APR (simple)" value={fmtApr(s.aprPct)} className={tone(s.aprPct ?? 0)} />
-        <Tile label="Win rate" value={r.winRatePct === null ? "—" : `${r.winRatePct.toFixed(0)}%`} sub={`${s.wins} won · ${s.losses} lost`} />
-        <Tile label="Max drawdown" value={`-${r.maxDrawdownPct.toFixed(1)}%`} className={r.maxDrawdownPct > 0 ? "text-rose-400" : ""} />
-        <Tile label="vs buy & hold" value={signed(s.vsHoldPct)} className={tone(s.vsHoldPct)} sub={`hold ${signed(r.holdPct)}`} />
+        <Tile
+          label="Win rate"
+          value={r.winRatePct === null ? "—" : `${r.winRatePct.toFixed(0)}%`}
+          sub={`${s.wins} won · ${s.losses} lost`}
+        />
+        <Tile
+          label="Max drawdown"
+          value={`-${r.maxDrawdownPct.toFixed(1)}%`}
+          className={r.maxDrawdownPct > 0 ? "text-rose-400" : ""}
+        />
+        <Tile
+          label="vs buy & hold"
+          value={signed(s.vsHoldPct)}
+          className={tone(s.vsHoldPct)}
+          sub={`hold ${signed(r.holdPct)}`}
+        />
         <Tile label="Closed trades" value={String(r.closedTrades)} />
         <Tile label="Time in market" value={`${r.exposurePct.toFixed(0)}%`} />
-        <Tile label="Period" value={period} sub={`${new Date(r.from * 1000).toLocaleDateString("en-GB")} – ${new Date(r.to * 1000).toLocaleDateString("en-GB")}`} />
+        <Tile
+          label="Period"
+          value={period}
+          sub={`${new Date(r.from * 1000).toLocaleDateString("en-GB")} – ${new Date(r.to * 1000).toLocaleDateString("en-GB")}`}
+        />
       </div>
+      {notes.length > 0 && (
+        <ul className="space-y-1 border-t border-zinc-800 px-4 py-2.5 text-xs">
+          {notes.map((n) => (
+            <li key={n.text} className={n.warn ? "text-amber-300/90" : "text-zinc-400"}>
+              {n.warn ? "⚠ " : "· "}
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

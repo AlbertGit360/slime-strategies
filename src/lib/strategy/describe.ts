@@ -16,12 +16,19 @@ export function describeStrategy(s: Strategy, hidden = false): RuleRow[] {
   switch (s.template) {
     case "breakout":
       rows.push(
-        { label: "Entry", text: `Buy with 100% of capital when a candle closes above the highest high of the previous ${v("lookback")} candles.` },
+        {
+          label: "Entry",
+          text: `Buy with 100% of capital when a candle closes above the highest high of the previous ${v("lookback")} candles.`,
+        },
         {
           label: "Exit",
           text:
             `Trailing stop: sell when the close is ${v("trailPct", "%")} below the highest price since entry` +
-            (hidden ? ", or at an optional take-profit level." : p.tpPct > 0 ? `, or take profit at +${p.tpPct}% from entry.` : ". No fixed take profit."),
+            (hidden
+              ? ", or at an optional take-profit level."
+              : p.tpPct > 0
+                ? `, or take profit at +${p.tpPct}% from entry.`
+                : ". No fixed take profit."),
         },
       );
       break;
@@ -31,7 +38,10 @@ export function describeStrategy(s: Strategy, hidden = false): RuleRow[] {
           label: "Entry",
           text: `Trend filter: close above its ${v("emaLen")}-candle EMA. Buy with 100% of capital when RSI(${v("rsiLen")}) drops below ${v("rsiBuy")} inside that uptrend.`,
         },
-        { label: "Exit", text: `Sell when RSI rises above ${v("rsiSell")}, or on a stop loss ${v("stopPct", "%")} below the entry price.` },
+        {
+          label: "Exit",
+          text: `Sell when RSI rises above ${v("rsiSell")}, or on a stop loss ${v("stopPct", "%")} below the entry price.`,
+        },
       );
       break;
     case "grid":
@@ -56,8 +66,20 @@ export function describeStrategy(s: Strategy, hidden = false): RuleRow[] {
       break;
     case "dca":
       rows.push(
-        { label: "Entry", text: `Buy ${v("slicePct", "%")} of the starting $${START_CAPITAL.toLocaleString("en-US")} every ${v("everyBars")} candles while cash remains.` },
-        { label: "Exit", text: `Sell the whole position once its value after fees is ${v("tpPct", "%")} above its cost basis.` },
+        {
+          label: "Entry",
+          text: `Buy ${v("slicePct", "%")} of the starting $${START_CAPITAL.toLocaleString("en-US")} every ${v("everyBars")} candles while cash remains.`,
+        },
+        {
+          label: "Exit",
+          text:
+            `Sell the whole position once its value after fees is ${v("tpPct", "%")} above its cost basis` +
+            (hidden
+              ? ", or at an optional stop loss."
+              : p.stopPct > 0
+                ? `, or cut it when it is ${p.stopPct}% below cost (stop loss).`
+                : ". No stop loss: a losing position is held until it recovers."),
+        },
       );
       break;
     case "custom": {
@@ -70,13 +92,22 @@ export function describeStrategy(s: Strategy, hidden = false): RuleRow[] {
           : `Buy with 100% of capital when ${c.entry.map(conditionText).join(join(c.entryAll))}.`,
       });
       const exits = [
-        ...(hidden ? (c.exit.length ? [`${c.exit.length} sealed exit condition${c.exit.length > 1 ? "s" : ""}`] : []) : c.exit.length ? [c.exit.map(conditionText).join(join(c.exitAll))] : []),
+        ...(hidden
+          ? c.exit.length
+            ? [`${c.exit.length} sealed exit condition${c.exit.length > 1 ? "s" : ""}`]
+            : []
+          : c.exit.length
+            ? [c.exit.map(conditionText).join(join(c.exitAll))]
+            : []),
         ...(hidden ? ["optional stop loss, take profit and trailing stop"] : []),
         ...(!hidden && p.stopPct > 0 ? [`stop loss ${p.stopPct}% below entry`] : []),
         ...(!hidden && p.tpPct > 0 ? [`take profit at +${p.tpPct}%`] : []),
         ...(!hidden && p.trailPct > 0 ? [`trailing stop ${p.trailPct}%`] : []),
       ];
-      rows.push({ label: "Exit", text: exits.length ? `Sell on the first of: ${exits.join("; ")}.` : "No exit rule: the position is held to the end." });
+      rows.push({
+        label: "Exit",
+        text: exits.length ? `Sell on the first of: ${exits.join("; ")}.` : "No exit rule: the position is held to the end.",
+      });
       break;
     }
   }

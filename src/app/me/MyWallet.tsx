@@ -71,10 +71,10 @@ function MetricCells({ m }: { m: Metrics | null }) {
   );
 }
 
-function Thumb({ template, run = false }: { template: TemplateId; run?: boolean }) {
+function Thumb({ asset, as }: { asset: string; as?: "license" | "run" }) {
   return (
     <img
-      src={`/api/img/${template}${run ? "-run" : ""}.svg`}
+      src={`/api/img/a/${asset}.svg${as ? `?as=${as}` : ""}`}
       alt=""
       width={40}
       height={40}
@@ -221,7 +221,7 @@ export function MyWallet() {
                   <tr key={r.address} className="border-t border-zinc-800/70 first:border-t-0 hover:bg-zinc-900/60">
                     <td>
                       <div className="flex items-center gap-3">
-                        {r.strategy && <Thumb template={r.strategy.template} run />}
+                        <Thumb asset={r.strategyAddress} as="run" />
                         <Link href={`/r/${r.address}`} className="font-mono text-zinc-100 hover:underline">
                           {short(r.address)}
                         </Link>
@@ -285,13 +285,14 @@ function StrategyTable({
             >
               <td>
                 <div className="flex items-center gap-3">
-                  <Thumb template={s.template} />
+                  <Thumb asset={s.address} as={s.license ? "license" : undefined} />
                   <div>
                     <Link href={`/s/${s.address}`} className="font-medium text-zinc-100 hover:underline">
                       {s.name || templateById(s.template)!.title}
                     </Link>
                     <div className="text-xs text-zinc-500">
-                      {templateById(s.template)!.title} · {s.private ? <span className="text-amber-400">private</span> : "public"}
+                      {templateById(s.template)!.title} ·{" "}
+                      {s.private ? <span className="text-amber-400">private</span> : "public"}
                     </div>
                   </div>
                 </div>
@@ -321,7 +322,13 @@ function StrategyTable({
                         {s.supply !== null ? `/${s.supply}` : ""} sold
                       </div>
                     )}
-                    <LicenseTerms asset={s.address} owner={s.owner} priceSol={s.priceSol} supply={s.supply} onDone={onChange} />
+                    <LicenseTerms
+                      asset={s.address}
+                      owner={s.owner}
+                      priceSol={s.priceSol}
+                      supply={s.supply}
+                      onDone={onChange}
+                    />
                     <SellControl
                       asset={s.address}
                       owner={s.owner}

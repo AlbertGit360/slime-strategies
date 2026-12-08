@@ -58,6 +58,8 @@ export const TEMPLATES: Template[] = [
       { key: "everyBars", label: "Buy every N bars", min: 1, max: 200, step: 1, def: 12 },
       { key: "slicePct", label: "Slice size % of capital", min: 1, max: 50, step: 1, def: 10 },
       { key: "tpPct", label: "Sell all at profit %", min: 1, max: 500, step: 1, def: 25 },
+      // Appended last: strategies minted before it decode with the default 0 (no stop), unchanged.
+      { key: "stopPct", label: "Stop loss % (0 = off)", min: 0, max: 80, step: 1, def: 0, hint: "0 = no stop" },
     ],
   },
   {

@@ -85,7 +85,12 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
         </label>
         <label>
           <span className="label">Max drawdown %</span>
-          <input className="input mt-1 font-mono" inputMode="decimal" value={maxDd} onChange={(e) => setMaxDd(e.target.value)} />
+          <input
+            className="input mt-1 font-mono"
+            inputMode="decimal"
+            value={maxDd}
+            onChange={(e) => setMaxDd(e.target.value)}
+          />
         </label>
         <label>
           <span className="label">Sort by</span>
@@ -97,7 +102,12 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-zinc-300 lg:col-span-7">
-          <input type="checkbox" checked={forSale} onChange={(e) => setForSale(e.target.checked)} className="accent-zinc-200" />
+          <input
+            type="checkbox"
+            checked={forSale}
+            onChange={(e) => setForSale(e.target.checked)}
+            className="accent-zinc-200"
+          />
           For sale only ({listed} of {rows.length} strategies)
         </label>
       </div>
@@ -125,7 +135,7 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
                     <td>
                       <div className="flex items-center gap-3">
                         <img
-                          src={`/api/img/${r.template}.svg`}
+                          src={`/api/img/a/${r.address}.svg`}
                           alt=""
                           width={40}
                           height={40}
@@ -136,7 +146,8 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
                             {r.name || t.title}
                           </Link>
                           <div className="text-xs text-zinc-500">
-                            {t.title} · {r.private ? <span className="text-amber-400">private</span> : "public"} · {r.runs} run
+                            {t.title} · {r.private ? <span className="text-amber-400">private</span> : "public"} · {r.runs}{" "}
+                            run
                             {r.runs === 1 ? "" : "s"}
                           </div>
                         </div>
@@ -150,12 +161,18 @@ export function MarketTable({ rows }: { rows: CatalogRow[] }) {
                     </td>
                     {r.m ? (
                       <>
-                        <td className={`text-right font-mono tabular-nums ${tone(r.m.returnPct)}`}>{signed(r.m.returnPct)}</td>
-                        <td className={`text-right font-mono tabular-nums ${tone(r.m.aprPct ?? 0)}`}>{fmtApr(r.m.aprPct)}</td>
+                        <td className={`text-right font-mono tabular-nums ${tone(r.m.returnPct)}`}>
+                          {signed(r.m.returnPct)}
+                        </td>
+                        <td className={`text-right font-mono tabular-nums ${tone(r.m.aprPct ?? 0)}`}>
+                          {fmtApr(r.m.aprPct)}
+                        </td>
                         <td className="text-right font-mono tabular-nums">
                           {r.m.winRatePct === null ? "—" : `${r.m.winRatePct.toFixed(0)}%`}
                         </td>
-                        <td className="text-right font-mono tabular-nums text-zinc-400">-{r.m.maxDrawdownPct.toFixed(1)}%</td>
+                        <td className="text-right font-mono tabular-nums text-zinc-400">
+                          -{r.m.maxDrawdownPct.toFixed(1)}%
+                        </td>
                         <td className="text-right font-mono tabular-nums text-zinc-400">{r.m.closedTrades}</td>
                       </>
                     ) : (

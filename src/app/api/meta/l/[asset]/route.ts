@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ asset: string }
       name: `Licence: ${s.strategy.name}`,
       symbol: "STRATLIC",
       description: `Licence of the ${t.title} strategy "${s.strategy.name}" (${asset}) on StratMint. The holder can use the strategy and reveal its rules if they are private. Backtested on CoinGecko API data.`,
-      image: `${origin}/api/img/${s.strategy.template}-license.svg`,
+      image: `${origin}/api/img/a/${asset}.svg?as=license`,
       external_url: `${origin}/s/${asset}`,
       attributes: [
         { trait_type: "strategy", value: asset },
@@ -21,7 +21,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ asset: string }
         { trait_type: "visibility", value: s.private ? "private" : "public" },
       ],
       properties: {
-        files: [{ uri: `${origin}/api/img/${s.strategy.template}-license.svg`, type: "image/svg+xml" }],
+        files: [{ uri: `${origin}/api/img/a/${asset}.svg?as=license`, type: "image/svg+xml" }],
         category: "image",
       },
     },

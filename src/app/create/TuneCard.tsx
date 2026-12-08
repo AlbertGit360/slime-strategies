@@ -21,6 +21,18 @@ export interface Tuned {
   closedTrades: number;
   aprPct: number | null;
   days: number;
+  splitAt: number;
+  fit: Leg;
+  test: Leg;
+  lossExit: boolean;
+}
+
+interface Leg {
+  returnPct: number;
+  holdPct: number;
+  winRatePct: number | null;
+  maxDrawdownPct: number;
+  closedTrades: number;
 }
 
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
@@ -132,13 +144,17 @@ export function TuneCard({
             </span>
           )}
         </div>
-        <button className="btn-ghost px-3 py-1 text-xs" onClick={search} disabled={disabled || busy !== "" || !!limitReached}>
+        <button
+          className="btn-ghost px-3 py-1 text-xs"
+          onClick={search}
+          disabled={disabled || busy !== "" || !!limitReached}
+        >
           {busy === "search" ? "Searching…" : "Search"}
         </button>
       </div>
       <p className="text-xs text-zinc-500">
-        Tests every strategy type on each timeframe that fits the period (up to ~900 settings) on CoinGecko candles and lists the
-        best. Past results only, not a forecast.
+        Tests every strategy type on each timeframe (up to ~1,100 settings) on CoinGecko candles. Settings are picked on the
+        first ⅔ of the period (fit) and ranked by the last ⅓, which the pick never saw (test). Past results, not a forecast.
       </p>
 
       {shown && (
@@ -149,20 +165,31 @@ export function TuneCard({
                 key={i}
                 onClick={() => onApply(x)}
                 disabled={disabled || busy !== ""}
-                className="flex w-full items-center justify-between rounded-md border border-zinc-800 px-2.5 py-1.5 text-left text-xs hover:border-zinc-500"
+                className="flex w-full items-center justify-between gap-2 rounded-md border border-zinc-800 px-2.5 py-1.5 text-left text-xs hover:border-zinc-500"
               >
-                <span>
+                <span className="min-w-0">
                   <span className="text-zinc-200">{templateById(x.template)!.title}</span>{" "}
                   <span className="text-zinc-500">· {x.tf}</span>
+                  {!x.lossExit && (
+                    <span className="ml-1.5 rounded border border-amber-700/60 px-1 text-[10px] uppercase tracking-wider text-amber-400">
+                      no stop
+                    </span>
+                  )}
                   <br />
                   <span className="text-zinc-500">
-                    win {x.winRatePct?.toFixed(0) ?? "—"}% · DD -{x.maxDrawdownPct.toFixed(0)}% · {x.closedTrades} trades
+                    fit{" "}
+                    <span className={x.fit.returnPct >= 0 ? "text-zinc-300" : "text-rose-400"}>{pct(x.fit.returnPct)}</span>{" "}
+                    · test win {x.test.winRatePct?.toFixed(0) ?? "—"}% · DD -{x.test.maxDrawdownPct.toFixed(0)}% ·{" "}
+                    {x.test.closedTrades} trades
                   </span>
                 </span>
-                <span className="text-right font-mono">
-                  <span className={x.returnPct >= 0 ? "text-emerald-400" : "text-rose-400"}>{pct(x.returnPct)}</span>
+                <span className="shrink-0 text-right font-mono">
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">test </span>
+                  <span className={x.test.returnPct >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                    {pct(x.test.returnPct)}
+                  </span>
                   <br />
-                  <span className="text-zinc-500">hold {pct(x.holdPct)}</span>
+                  <span className="text-zinc-500">hold {pct(x.test.holdPct)}</span>
                 </span>
               </button>
             ))
@@ -185,8 +212,10 @@ export function TuneCard({
           ))}
           <p className="text-[11px] text-zinc-500">
             {shown.tested} settings tested
-            {shown.results[0] ? ` · data since ${new Date(shown.results[0].from * 1000).toLocaleDateString("en-GB")}` : ""}. Click
-            one to apply it.
+            {shown.results[0]
+              ? ` · fit ${new Date(shown.results[0].from * 1000).toLocaleDateString("en-GB")}–${new Date(shown.results[0].splitAt * 1000).toLocaleDateString("en-GB")}, test after`
+              : ""}
+            . Click one to apply it to the whole period.
           </p>
         </div>
       )}

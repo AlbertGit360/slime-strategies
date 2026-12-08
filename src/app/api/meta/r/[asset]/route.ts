@@ -8,16 +8,19 @@ export async function GET(req: Request, ctx: RouteContext<"/api/meta/r/[asset]">
   const s = await getStrategy(asset);
   if (!s) return Response.json({ error: "strategy not found" }, { status: 404 });
   const t = templateById(s.strategy.template)!;
-  return Response.json({
-    name: `Paper run: ${s.strategy.name}`,
-    symbol: "STRATRUN",
-    description: `Paper-trading run of the ${t.title} strategy "${s.strategy.name}" (${asset}). It starts at this NFT's mint time; results use CoinGecko API data.`,
-    image: `${origin}/api/img/${s.strategy.template}-run.svg`,
-    external_url: `${origin}/s/${asset}`,
-    attributes: [
-      { trait_type: "strategy", value: asset },
-      { trait_type: "template", value: s.strategy.template },
-    ],
-    properties: { files: [{ uri: `${origin}/api/img/${s.strategy.template}-run.svg`, type: "image/svg+xml" }], category: "image" },
-  }, { headers: { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" } });
+  return Response.json(
+    {
+      name: `Paper run: ${s.strategy.name}`,
+      symbol: "STRATRUN",
+      description: `Paper-trading run of the ${t.title} strategy "${s.strategy.name}" (${asset}). It starts at this NFT's mint time; results use CoinGecko API data.`,
+      image: `${origin}/api/img/a/${asset}.svg?as=run`,
+      external_url: `${origin}/s/${asset}`,
+      attributes: [
+        { trait_type: "strategy", value: asset },
+        { trait_type: "template", value: s.strategy.template },
+      ],
+      properties: { files: [{ uri: `${origin}/api/img/a/${asset}.svg?as=run`, type: "image/svg+xml" }], category: "image" },
+    },
+    { headers: { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" } },
+  );
 }
