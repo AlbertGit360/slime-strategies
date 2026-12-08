@@ -55,16 +55,21 @@ export function TuneCard({
 }) {
   const wallet = useWallet();
   const modal = useWalletModal();
-  const [access, setAccess] = useState<{ pro: boolean; freeLeft: number } | null>(null);
+  const [access, setAccess] = useState<{ pro: boolean; wallet: string | null; freeLeft: number } | null>(null);
   const [busy, setBusy] = useState<"" | "search" | "pass" | "unlock">("");
   const [error, setError] = useState("");
   const [tuned, setTuned] = useState<{ key: string; tested: number; results: Tuned[]; hidden: number } | null>(null);
   const key = `${pool}|${days}|${feePct}`;
+  const me = wallet.publicKey?.toBase58() ?? "";
+  // A Pro session belongs to the wallet that signed it: switching to another wallet in the browser
+  // drops back to the free plan until that wallet unlocks with its own pass.
+  const pro = !!access?.pro && access.wallet === me;
+  const otherPro = !!access?.pro && !pro ? access.wallet : null;
 
   const refresh = () =>
     fetch("/api/pro")
       .then((r) => r.json())
-      .then((j) => setAccess({ pro: !!j.pro, freeLeft: j.freeLeft ?? 0 }))
+      .then((j) => setAccess({ pro: !!j.pro, wallet: j.wallet ?? null, freeLeft: j.freeLeft ?? 0 }))
       .catch(() => {});
   useEffect(() => {
     void refresh();
@@ -74,7 +79,7 @@ export function TuneCard({
     setBusy("search");
     setError("");
     try {
-      const r = await fetch(`/api/tune?pool=${pool}&fee=${feePct}&days=${days}`);
+      const r = await fetch(`/api/tune?pool=${pool}&fee=${feePct}&days=${days}&wallet=${me}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Search failed");
       setTuned({ key, tested: j.tested, results: j.results, hidden: j.hidden ?? 0 });
@@ -127,14 +132,14 @@ export function TuneCard({
   }
 
   const shown = tuned?.key === key ? tuned : null;
-  const limitReached = access && !access.pro && access.freeLeft <= 0;
+  const limitReached = access && !pro && access.freeLeft <= 0;
 
   return (
     <div className="card space-y-2">
       <div className="flex items-center justify-between">
         <div className="text-sm font-medium text-zinc-200">
           Find best settings{" "}
-          {access?.pro ? (
+          {pro ? (
             <span className="ml-1 rounded border border-emerald-700/60 px-1.5 py-px text-[10px] uppercase tracking-wider text-emerald-400">
               Pro
             </span>
@@ -220,12 +225,17 @@ export function TuneCard({
         </div>
       )}
 
-      {access && !access.pro && (shown?.hidden || limitReached) ? (
+      {access && !pro && (shown?.hidden || limitReached) ? (
         <div className="space-y-1.5 rounded-md border border-zinc-800 bg-zinc-900/50 p-2.5">
           <p className="text-xs text-zinc-300">
             {limitReached ? "You used today's free search." : `${shown?.hidden} more results are hidden.`} A Pro Pass unlocks
             unlimited searches and every result.
           </p>
+          {otherPro && (
+            <p className="text-[11px] text-zinc-500">
+              Pro is active for {otherPro.slice(0, 4)}…{otherPro.slice(-4)}, not for the connected wallet.
+            </p>
+          )}
           <div className="flex gap-2">
             <button className="btn px-3 py-1 text-xs" onClick={buyPass} disabled={busy !== ""}>
               {busy === "pass" ? "Confirm in wallet…" : `Get Pro Pass · ${fmtSol(PASS_PRICE_SOL)}`}

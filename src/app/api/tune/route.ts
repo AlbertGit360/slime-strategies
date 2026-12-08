@@ -17,8 +17,10 @@ export async function GET(req: Request) {
   if (!Number.isFinite(fee) || fee < 0 || fee > 10) return Response.json({ error: "bad fee" }, { status: 400 });
   if (days && !(PERIODS as readonly number[]).includes(days)) return Response.json({ error: "bad period" }, { status: 400 });
 
+  // Pro only for the wallet the session was signed with, and only while it is the connected one.
   const wallet = proWallet(req);
-  const pro = wallet ? await hasProPass(wallet).catch(() => false) : false;
+  const connected = url.searchParams.get("wallet");
+  const pro = wallet && wallet === connected ? await hasProPass(wallet).catch(() => false) : false;
   const used = freeUsed(req);
   if (!pro && used >= FREE_SEARCHES_PER_DAY)
     return Response.json(
@@ -27,7 +29,9 @@ export async function GET(req: Request) {
     );
   try {
     const r = await tune(pool, fee, days);
-    const body = pro ? { ...r, pro, hidden: 0 } : { ...r, pro, results: r.results.slice(0, FREE_RESULTS), hidden: Math.max(0, r.results.length - FREE_RESULTS) };
+    const body = pro
+      ? { ...r, pro, hidden: 0 }
+      : { ...r, pro, results: r.results.slice(0, FREE_RESULTS), hidden: Math.max(0, r.results.length - FREE_RESULTS) };
     return Response.json(body, pro ? undefined : { headers: { "set-cookie": freeCookie(used + 1) } });
   } catch (e) {
     const status = (e as { status?: number }).status === 404 ? 404 : 502;
