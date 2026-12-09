@@ -116,3 +116,47 @@ body {
     transform: none;
   }
 }
+
+/* Home hero (src/app/HeroOrbit.tsx): the ring of strategy tiles turns; each tile turns back to stay upright. */
+.hero-ring {
+  animation: hero-spin 70s linear infinite;
+}
+.hero-ring > button {
+  animation: hero-spin 70s linear infinite reverse;
+}
+.hero-orbit:hover .hero-ring,
+.hero-orbit:hover .hero-ring > button {
+  animation-play-state: paused;
+}
+.hero-logo {
+  animation: hero-float 6s ease-in-out infinite;
+}
+@keyframes hero-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ring,
+  .hero-ring > button,
+  .hero-logo {
+    animation: none;
+  }
+}
+
+/* Solana-gradient text, as in the logo. */
+.sm-grad {
+  background: linear-gradient(90deg, #9945ff, #14f195);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
