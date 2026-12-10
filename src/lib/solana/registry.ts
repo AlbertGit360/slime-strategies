@@ -115,7 +115,28 @@ function toRun(a: { publicKey: string; owner: string; name: string; uri: string 
 }
 
 /** Core assets whose name starts with any of the prefixes (current and legacy), one GPA query each. */
-async function byPrefix(prefixes: Prefixes) {
+/**
+ * Last good answer per prefix list. The public devnet RPC rate-limits getProgramAccounts (429); web3.js
+ * already retries with backoff, and if it still fails the lists fall back to what was read last, so a page
+ * shows slightly old data instead of an error or an empty market. Sale checks (supply, one licence per
+ * wallet) pass fresh = true and never use the fallback.
+ */
+const lastGood = new Map<string, Awaited<ReturnType<typeof readByPrefix>>>();
+
+async function byPrefix(prefixes: Prefixes, fresh = false) {
+  const key = prefixes.join("|");
+  try {
+    const r = await readByPrefix(prefixes);
+    lastGood.set(key, r);
+    return r;
+  } catch (e) {
+    const old = fresh ? undefined : lastGood.get(key);
+    if (old) return old;
+    throw e;
+  }
+}
+
+async function readByPrefix(prefixes: Prefixes) {
   const lists = await Promise.all(
     prefixes.map((prefix) =>
       getAssetV1GpaBuilder(umi())
@@ -226,9 +247,9 @@ export interface LicenseAsset {
  * those (it co-signs every licence sale), so a licence with this authority was paid for and is
  * within the strategy's supply. Anyone can copy the name, not the authority.
  */
-async function readLicenses(): Promise<LicenseAsset[]> {
+async function readLicenses(fresh = false): Promise<LicenseAsset[]> {
   const market = marketAuthority();
-  const assets = await byPrefix(LICENSE_PREFIXES);
+  const assets = await byPrefix(LICENSE_PREFIXES, fresh);
   return assets
     .filter((a) => a.updateAuthority.address?.toString() === market)
     .map((a) => {
@@ -254,12 +275,12 @@ export async function listLicenses(): Promise<LicenseAsset[]> {
 
 /** Uncached count, for enforcing a strategy's licence supply at sale time. */
 export async function licensesSoldNow(strategy: string): Promise<number> {
-  return (await readLicenses()).filter((l) => l.strategyAddress === strategy).length;
+  return (await readLicenses(true)).filter((l) => l.strategyAddress === strategy).length;
 }
 
 /** Does this wallet hold a valid licence of the strategy right now (uncached)? */
 export async function holdsLicense(wallet: string, strategy: string): Promise<boolean> {
-  return (await readLicenses()).some((l) => l.owner === wallet && l.strategyAddress === strategy);
+  return (await readLicenses(true)).some((l) => l.owner === wallet && l.strategyAddress === strategy);
 }
 
 export async function getStrategyAttrs(address: string): Promise<{

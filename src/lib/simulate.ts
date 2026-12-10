@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { backtest } from "./strategy/engine";
 import { poolCandles, poolInfo, type PoolInfo } from "./pools";
 import { TF_SECONDS, type BacktestResult, type Candle, type Strategy } from "./strategy/types";
@@ -29,6 +30,8 @@ export function windowFor(tf: Strategy["tf"], days: number | undefined, fromTs =
 }
 
 export async function simulate(s: Strategy, fromTs = 0, untilTs = 0): Promise<Simulation> {
+  // The window is measured from now: render it per request, not into the prerendered shell.
+  await io();
   const { tradeFrom, since, until } = windowFor(s.tf, s.days, fromTs, untilTs);
   const [pool, all] = await Promise.all([poolInfo(s.pool), poolCandles(s.pool, s.tf, since)]);
   const candles = until > 0 ? all.filter((c) => c[0] < until) : all;

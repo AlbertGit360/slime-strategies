@@ -4,8 +4,32 @@ import { listRuns, listStrategies } from "@/lib/solana/registry";
 import { simulate } from "@/lib/simulate";
 import { templateById } from "@/lib/strategy/templates";
 import { HeroOrbit } from "./HeroOrbit";
+import { HIDDEN_STRATEGIES } from "@/lib/solana/config";
 import { LeaderboardView, type BoardRow } from "./LeaderboardView";
 import { scoreOf } from "@/lib/strategy/score";
+
+const ROADMAP = [
+  {
+    title: "StratMint Terminal",
+    tag: "next",
+    text: "Run a strategy you hold a licence for with real funds: the terminal reads the licence NFT, follows the same rules as the paper run and trades through Jupiter from your own wallet.",
+  },
+  {
+    title: "Mainnet + royalties",
+    tag: "planned",
+    text: "Strategies and licences on mainnet with the Core Royalties plugin, so they also trade on OpenSea, Magic Eden and Tensor with the author's royalty.",
+  },
+  {
+    title: "Signals API",
+    tag: "planned",
+    text: "Licence holders receive a strategy's signals over an authenticated API for their own bot or site.",
+  },
+  {
+    title: "Pay-per-call data",
+    tag: "research",
+    text: "An agent that buys CoinGecko API calls per backtest with USDC over x402, funded by mint fees.",
+  },
+];
 
 export default function Home() {
   return (
@@ -49,6 +73,22 @@ export default function Home() {
           hold and max drawdown; strategies with fewer than 3 closed trades are listed last.
         </p>
       </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">What&apos;s next</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {ROADMAP.map((x) => (
+            <div key={x.title} className="panel space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-zinc-100">{x.title}</span>
+                <span className="rounded border border-zinc-700 px-1.5 py-px font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  {x.tag}
+                </span>
+              </div>
+              <p className="text-sm text-zinc-400">{x.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -57,6 +97,7 @@ async function Leaderboard() {
   let strategies, runs;
   try {
     [strategies, runs] = await Promise.all([listStrategies(), listRuns()]);
+    strategies = strategies.filter((s) => !HIDDEN_STRATEGIES.has(s.address));
   } catch {
     return <p className="text-rose-400">Could not reach Solana devnet. Try again in a moment.</p>;
   }

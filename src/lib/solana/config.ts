@@ -9,6 +9,23 @@ export const SOLANA_RPC = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.dev
 // prefixes of assets minted before the rename to StratMint: names on-chain cannot be changed,
 // so the app keeps finding them.
 export const STRATEGY_PREFIXES = ["StratMint: ", "SlimeStrat: "] as const;
+
+/**
+ * Test strategies minted while the marketplace was being built. They stay valid on-chain, their pages,
+ * licences and runs keep working, and their holders still see them in My wallet; they are only kept off
+ * the leaderboard and the marketplace.
+ */
+export const HIDDEN_STRATEGIES = new Set([
+  "2tpWCmqdHTWiooa28qww6jvYuGL72kso7Q1CnoJZvCUr", // Test Breakout
+  "2wFzgLecQM3Hhg5E4cz3HZY5T74S5BcmeGgWvNJUELy8", // SOL TEST new logo
+  "8GqY76KvMrgg2oUNRZiHD3o5zPUWZV4EJJyzszShssgr", // SPCX test Privat
+  "8YhoDavDmxScyB1a63ruf4WVU6TrTLXJW9MGGxhQNnai", // ZEC TEST
+  "ACcdt4qpdkp1cpNmmFW4URUnKnf68caRR7UsQNdJNVcS", // Free promo DCA
+  "DSb5tZ2k3vTKi1kRfMVjrsHVKE8wNnmCsANSdP7ZnhZj", // SOL DCA
+  "DmN9ghjAVDz49bunthLTtsuwFfoGyz6EyQLWLXo2HXYQ", // SOL dip 1h
+  "E7uuusveNaZos2RNWSi4Eb3yWmn383qUtSyyTT5j2XHz", // SOL dip 1h
+  "H9UbDLFHVb6YU3YBxDFCxTsZx1XpVEv1sx7g5UjdV2Gs", // CLAUDIA test DCA
+]);
 export const RUN_PREFIXES = ["StratRun: ", "SlimeRun: "] as const;
 export const LICENSE_PREFIXES = ["StratLic: ", "SlimeLic: "] as const;
 export const PASS_PREFIXES = ["StratPass: ", "SlimePass: "] as const;

@@ -1,4 +1,5 @@
 import "server-only";
+import { HIDDEN_STRATEGIES } from "./solana/config";
 import { listLicenses, listRuns, listStrategies } from "./solana/registry";
 import { simulate } from "./simulate";
 import { scoreOf } from "./strategy/score";
@@ -37,7 +38,8 @@ export interface CatalogRow {
 }
 
 export async function getCatalog(limit = 60): Promise<CatalogRow[]> {
-  const [strategies, runs, licenses] = await Promise.all([listStrategies(), listRuns(), listLicenses().catch(() => [])]);
+  const [all, runs, licenses] = await Promise.all([listStrategies(), listRuns(), listLicenses().catch(() => [])]);
+  const strategies = all.filter((s) => !HIDDEN_STRATEGIES.has(s.address));
   // Listed first so a long gallery never pushes strategies for sale out of the limit.
   const onResale = new Set(licenses.filter((l) => l.sale).map((l) => l.strategyAddress));
   const forSale = (s: (typeof strategies)[number]) => !!s.listing || !!s.sale || onResale.has(s.address);

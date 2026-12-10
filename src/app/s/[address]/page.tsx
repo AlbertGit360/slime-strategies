@@ -177,6 +177,10 @@ async function Strategy({ params }: { params: PageProps<"/s/[address]">["params"
           </p>
         </div>
         <RunButton strategy={address} name={s.name} />
+        <p className="rounded-md border border-dashed border-zinc-800 px-3 py-2 text-xs text-zinc-500">
+          <span className="text-zinc-300">Coming: StratMint Terminal.</span> Licence holders will run this strategy with real
+          funds from their own wallet, on the same rules as the paper run.
+        </p>
       </aside>
 
       <div className="min-w-0 space-y-5 lg:col-start-1">
